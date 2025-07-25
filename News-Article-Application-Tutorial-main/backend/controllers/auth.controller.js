@@ -2,6 +2,7 @@ import bcryptjs from "bcryptjs"
 import User from "../models/user.model.js"
 import { errorHandler } from "../utils/error.js"
 import jwt from "jsonwebtoken"
+import mongoose from "mongoose"
 
 export const signup = async (req, res, next) => {
   const { username, email, password } = req.body
@@ -42,7 +43,12 @@ export const signin = async (req, res, next) => {
   }
 
   try {
-    const validUser = await User.findOne({ email })
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return next(errorHandler(503, "Database connection unavailable. Please check your internet connection and try again."))
+    }
+
+    const validUser = await User.findOne({ email }).maxTimeMS(5000) // 5 second timeout
 
     if (!validUser) {
       return next(errorHandler(404, "User not found"))
@@ -71,7 +77,12 @@ export const google = async (req, res, next) => {
   const { email, name, profilePhotoUrl } = req.body
 
   try {
-    const user = await User.findOne({ email })
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return next(errorHandler(503, "Database connection unavailable. Please try again later."))
+    }
+
+    const user = await User.findOne({ email }).maxTimeMS(5000)
 
     if (user) {
       const token = jwt.sign(
@@ -129,7 +140,12 @@ export const testAdminLogin = async (req, res, next) => {
   const { email } = req.body
 
   try {
-    const user = await User.findOne({ email })
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return next(errorHandler(503, "Database connection unavailable. Please try again later."))
+    }
+
+    const user = await User.findOne({ email }).maxTimeMS(5000)
 
     if (!user) {
       return next(errorHandler(404, "User not found. Please sign up first."))
