@@ -50,12 +50,12 @@ const Footer = () => {
           <h2 className="text-lg font-semibold mb-4">Contact Us</h2>
 
           <p className="text-gray-400 text-sm">
-            1234 Street Name, City, Country
+            Kathmandu, Nepal
           </p>
 
           <p className="text-gray-400 text-sm">Email: info@example.com</p>
 
-          <p className="text-gray-400 text-sm">Phone: +91 234 567 890</p>
+          <p className="text-gray-400 text-sm">Phone: +977 9999999999</p>
         </div>
       </div>
 
