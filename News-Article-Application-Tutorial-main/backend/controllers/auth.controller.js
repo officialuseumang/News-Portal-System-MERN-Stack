@@ -54,6 +54,10 @@ export const signin = async (req, res, next) => {
       return next(errorHandler(404, "User not found"))
     }
 
+    if (!validUser.isActive) {
+      return next(errorHandler(403, "Your account has been deactivated. Please contact the administrator."))
+    }
+
     const validPassword = bcryptjs.compareSync(password, validUser.password)
 
     if (!validPassword) {
@@ -85,6 +89,10 @@ export const google = async (req, res, next) => {
     const user = await User.findOne({ email }).maxTimeMS(5000)
 
     if (user) {
+      if (!user.isActive) {
+        return next(errorHandler(403, "Your account has been deactivated. Please contact the administrator."))
+      }
+
       const token = jwt.sign(
         { id: user._id, isAdmin: user.isAdmin },
         process.env.JWT_SECRET

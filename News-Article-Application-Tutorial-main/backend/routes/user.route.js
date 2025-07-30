@@ -1,6 +1,6 @@
 import express from "express"
 import {
-  deleteUser,
+  toggleUserStatus,
   getUserById,
   getUsers,
   signout,
@@ -11,7 +11,7 @@ import { verifyToken } from "../utils/verifyUser.js"
 const router = express.Router()
 
 router.put("/update/:userId", verifyToken, updateUser)
-router.delete("/delete/:userId", verifyToken, deleteUser)
+router.put("/toggle-status/:userId", verifyToken, toggleUserStatus)
 router.post("/signout", signout)
 
 router.get("/getusers", verifyToken, getUsers)

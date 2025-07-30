@@ -31,7 +31,7 @@ const DashboardUsers = () => {
   // console.log(userPosts)
 
   const [showMore, setShowMore] = useState(true)
-  const [userIdToDelete, setUserIdToDelete] = useState("")
+  const [userIdToToggle, setUserIdToToggle] = useState("")
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -77,16 +77,23 @@ const DashboardUsers = () => {
     }
   }
 
-  const handleDeleteUser = async () => {
+  const handleToggleUserStatus = async () => {
     try {
-      const res = await fetch(`/api/user/delete/${userIdToDelete}`, {
-        method: "DELETE",
+      const res = await fetch(`/api/user/toggle-status/${userIdToToggle}`, {
+        method: "PUT",
       })
 
       const data = await res.json()
 
       if (res.ok) {
-        setUsers((prev) => prev.filter((user) => user._id !== userIdToDelete))
+        setUsers((prev) => 
+          prev.map((user) => 
+            user._id === userIdToToggle 
+              ? { ...user, isActive: !user.isActive } 
+              : user
+          )
+        )
+        setUserIdToToggle("")
       } else {
         console.log(data.message)
       }
@@ -109,7 +116,8 @@ const DashboardUsers = () => {
                 <TableHead>Username</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Admin</TableHead>
-                <TableHead>Delete</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Action</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -141,38 +149,51 @@ const DashboardUsers = () => {
                   </TableCell>
 
                   <TableCell>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      user.isActive 
+                        ? 'bg-green-100 text-green-800' 
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      {user.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </TableCell>
+
+                  <TableCell>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <span
                           onClick={() => {
-                            setUserIdToDelete(user._id)
+                            setUserIdToToggle(user._id)
                           }}
-                          className="font-medium text-red-600 hover:underline cursor-pointer"
+                          className={`font-medium hover:underline cursor-pointer ${
+                            user.isActive ? 'text-red-600' : 'text-green-600'
+                          }`}
                         >
-                          Delete
+                          {user.isActive ? 'Deactivate' : 'Activate'}
                         </span>
                       </AlertDialogTrigger>
 
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>
-                            Are you absolutely sure?
+                            {user.isActive ? 'Deactivate User' : 'Activate User'}
                           </AlertDialogTitle>
 
                           <AlertDialogDescription>
-                            This action cannot be undone. This will permanently
-                            delete your subscriber and remove your data from our
-                            servers.
+                            {user.isActive 
+                              ? 'This will prevent the user from signing in to their account. They will not be able to access the application until reactivated.'
+                              : 'This will allow the user to sign in to their account and access the application again.'
+                            }
                           </AlertDialogDescription>
                         </AlertDialogHeader>
 
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
                           <AlertDialogAction
-                            className="bg-red-600"
-                            onClick={handleDeleteUser}
+                            className={user.isActive ? 'bg-red-600' : 'bg-green-600'}
+                            onClick={handleToggleUserStatus}
                           >
-                            Continue
+                            {user.isActive ? 'Deactivate' : 'Activate'}
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>

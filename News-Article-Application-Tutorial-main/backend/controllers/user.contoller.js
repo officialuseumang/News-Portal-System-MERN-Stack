@@ -59,15 +59,30 @@ export const updateUser = async (req, res, next) => {
   }
 }
 
-export const deleteUser = async (req, res, next) => {
-  if (!req.user.isAdmin && req.user.id !== req.params.userId) {
-    return next(errorHandler(403, "You can only update your own account!"))
+export const toggleUserStatus = async (req, res, next) => {
+  if (!req.user.isAdmin) {
+    return next(errorHandler(403, "You are not authorized to perform this action!"))
   }
 
   try {
-    await User.findByIdAndDelete(req.params.userId)
+    const user = await User.findById(req.params.userId)
+    
+    if (!user) {
+      return next(errorHandler(404, "User not found!"))
+    }
 
-    res.status(200).json("User has been deleted!")
+    const updatedUser = await User.findByIdAndUpdate(
+      req.params.userId,
+      { $set: { isActive: !user.isActive } },
+      { new: true }
+    )
+
+    const { password: pass, ...rest } = updatedUser._doc
+
+    res.status(200).json({
+      message: `User has been ${updatedUser.isActive ? 'activated' : 'deactivated'}!`,
+      user: rest
+    })
   } catch (error) {
     next(error)
   }
