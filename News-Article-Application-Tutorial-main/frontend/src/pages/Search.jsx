@@ -127,20 +127,20 @@ const Search = () => {
   }
 
   return (
-    <div className="flex flex-col md:flex-row">
+    <div className="flex flex-col lg:flex-row min-h-screen">
       {/* Sidebar */}
-      <aside className="p-6 md:w-1/4 bg-white shadow-md border-r border-gray-300">
-        <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
-          <h2 className="text-2xl font-semibold text-gray-600">Filters</h2>
+      <aside className="p-4 sm:p-6 lg:w-1/4 bg-white shadow-md border-b lg:border-r lg:border-b-0 border-gray-300">
+        <form className="flex flex-col gap-4 sm:gap-6" onSubmit={handleSubmit}>
+          <h2 className="text-xl sm:text-2xl font-semibold text-gray-600">Filters</h2>
 
           {/* search input */}
           <div className="flex flex-col gap-2">
-            <label className="font-medium text-gray-600">Search Term:</label>
+            <label className="font-medium text-sm sm:text-base text-gray-600">Search Term:</label>
             <Input
               placeholder="Search..."
               id="searchTerm"
               type="text"
-              className="border-gray-300 rounded-md"
+              className="border-gray-300 rounded-md text-sm sm:text-base"
               value={sidebarData.searchTerm}
               onChange={handleChange}
             />
@@ -148,7 +148,7 @@ const Search = () => {
 
           {/* Sort By */}
           <div className="flex flex-col gap-2">
-            <label className="font-medium text-gray-600">Sort By:</label>
+            <label className="font-medium text-sm sm:text-base text-gray-600">Sort By:</label>
 
             <Select
               onValueChange={(value) =>
@@ -156,7 +156,7 @@ const Search = () => {
               }
               value={sidebarData.sort}
             >
-              <SelectTrigger className="w-full border border-slate-400">
+              <SelectTrigger className="w-full border border-slate-400 text-sm sm:text-base">
                 <SelectValue placeholder="Select Order" />
               </SelectTrigger>
 
@@ -173,7 +173,7 @@ const Search = () => {
 
           {/* Category */}
           <div className="flex flex-col gap-2">
-            <label className="font-medium text-gray-600">Category:</label>
+            <label className="font-medium text-sm sm:text-base text-gray-600">Category:</label>
 
             <Select
               onValueChange={(value) =>
@@ -181,7 +181,7 @@ const Search = () => {
               }
               value={sidebarData.category}
             >
-              <SelectTrigger className="w-full border border-slate-400">
+              <SelectTrigger className="w-full border border-slate-400 text-sm sm:text-base">
                 <SelectValue placeholder="Select a Category" />
               </SelectTrigger>
 
@@ -200,42 +200,44 @@ const Search = () => {
           {/* submit button */}
           <Button
             type="submit"
-            className="bg-red-600 text-white py-2 px-4 rounded-md shadow-lg "
+            className="bg-red-600 text-white py-2 px-4 rounded-md shadow-lg text-sm sm:text-base"
           >
             Apply Filters
           </Button>
         </form>
       </aside>
 
-      <div className="w-full">
-        <h1 className="text-2xl font-semibold text-slate-700 p-3 mt-5">
+      <div className="w-full lg:flex-1">
+        <h1 className="text-lg sm:text-xl md:text-2xl font-semibold text-slate-700 p-3 sm:p-5 mt-2 sm:mt-5">
           News Articles:
         </h1>
 
         <Separator className="bg-slate-300" />
 
-        <div className="p-7 flex flex-wrap gap-4">
+        <div className="p-3 sm:p-4 md:p-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
           {!loading && posts.length === 0 && (
-            <p className="text-xl text-gray-500">No posts found.</p>
+            <p className="text-lg sm:text-xl text-gray-500 col-span-full text-center py-8">No posts found.</p>
           )}
 
           {loading && (
-            <p className="text-xl text-gray-500 animate-pulse">Loading...</p>
+            <p className="text-lg sm:text-xl text-gray-500 animate-pulse col-span-full text-center py-8">Loading...</p>
           )}
 
           {!loading &&
             posts &&
             posts.map((post) => <PostCard key={post._id} post={post} />)}
+        </div>
 
-          {showMore && (
+        {showMore && (
+          <div className="flex justify-center p-4 sm:p-7">
             <button
               onClick={handleShowMore}
-              className="text-slate-800 text-lg hover:underline p-7 w-full"
+              className="text-slate-800 text-base sm:text-lg hover:underline bg-gray-100 hover:bg-gray-200 px-6 py-3 rounded-md transition-colors"
             >
               Show More
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   )

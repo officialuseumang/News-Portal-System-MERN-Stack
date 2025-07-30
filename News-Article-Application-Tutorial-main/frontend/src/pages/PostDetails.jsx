@@ -83,27 +83,34 @@ const PostDetails = () => {
   }
 
   return (
-    <main className="p-3 flex flex-col max-w-6xl mx-auto min-h-screen">
-      <h1 className="text-3xl mt-10 p-3 text-center font-bold max-w-3xl mx-auto lg:text-4xl text-slate-700 underline">
+    <main className="p-3 sm:p-4 lg:p-6 flex flex-col max-w-6xl mx-auto min-h-screen">
+      <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl mt-6 sm:mt-10 p-3 text-center font-bold max-w-4xl mx-auto text-slate-700 underline leading-tight">
         {post && post.title}
       </h1>
 
       <Link
         to={`/search?category=${post && post.category}`}
-        className="self-center mt-5"
+        className="self-center mt-3 sm:mt-5"
       >
-        <Button variant="outline" className="border border-slate-500">
+        <Button variant="outline" className="border border-slate-500 text-sm sm:text-base">
           {post && post.category}
         </Button>
       </Link>
 
-      <img
-        src={post && post.image}
+            <img
+        src={
+          post && post.imageUrl 
+            ? `http://localhost:5000${post.imageUrl}` 
+            : post && post.image || "https://images.pexels.com/photos/723072/pexels-photo-723072.jpeg?auto=compress&cs=tinysrgb&w=600"
+        }
         alt={post && post.title}
-        className="mt-10 p-3 max-h-[500px] w-full object-cover"
+        className="mt-6 sm:mt-10 p-2 sm:p-3 max-h-[300px] sm:max-h-[400px] md:max-h-[500px] w-full object-cover rounded-lg"
+        onError={(e) => {
+          e.target.src = "https://images.pexels.com/photos/723072/pexels-photo-723072.jpeg?auto=compress&cs=tinysrgb&w=600"
+        }}
       />
 
-      <div className="flex justify-between p-3 mx-auto w-full max-w-2xl text-xs">
+      <div className="flex justify-between p-3 mx-auto w-full max-w-3xl text-xs sm:text-sm">
         <span>{post && new Date(post.createdAt).toLocaleDateString()}</span>
 
         <span className="italic">
@@ -114,7 +121,7 @@ const PostDetails = () => {
       <Separator className="bg-slate-500" />
 
       <div
-        className="p-3 max-w-3xl mx-auto w-full post-content"
+        className="p-3 sm:p-4 max-w-4xl mx-auto w-full post-content text-sm sm:text-base"
         dangerouslySetInnerHTML={{ __html: post && post.content }}
       ></div>
 
@@ -125,11 +132,11 @@ const PostDetails = () => {
       <CommentSection postId={post._id} />
 
       <div className="flex flex-col justify-center items-center mb-5">
-        <h1 className="text-xl font-semibold mt-5 text-slate-700">
+        <h1 className="text-lg sm:text-xl font-semibold mt-5 text-slate-700 text-center">
           Recently published articles
         </h1>
 
-        <div className="flex flex-wrap gap-5 my-5 justify-center">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 my-5 w-full max-w-6xl">
           {recentArticles &&
             recentArticles.map((post) => (
               <PostCard key={post._id} post={post} />

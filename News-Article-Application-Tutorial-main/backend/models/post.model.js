@@ -20,6 +20,10 @@ const postSchema = new mongoose.Schema(
       default:
         "https://images.pexels.com/photos/723072/pexels-photo-723072.jpeg?auto=compress&cs=tinysrgb&w=600",
     },
+    imageUrl: {
+      type: String,
+      default: null,
+    },
     content: {
       type: String,
       required: true,

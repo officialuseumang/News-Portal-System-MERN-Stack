@@ -63,47 +63,47 @@ const Header = () => {
   }
 
   return (
-    <header className="shadow-lg sticky">
-      <div className="flex justify-between items-center max-w-6xl lg:max-w-7xl mx-auto p-4">
+    <header className="border-b border-slate-300 bg-white sticky top-0 z-50">
+      <div className="flex justify-between items-center max-w-6xl mx-auto p-3 sm:p-4">
         <Link to={"/"}>
-          <h1 className="font-bold text-xl sm:text-2xl flex flex-wrap">
-            <span className="text-slate-500">Morning</span>
+          <h1 className="font-bold text-base sm:text-xl md:text-2xl flex flex-wrap">
+            <span className="text-blue-700">Morning</span>
             <span className="text-slate-900">Dispatch</span>
           </h1>
         </Link>
 
         <form
-          className="p-3 bg-slate-100 rounded-lg flex items-center"
+          className="p-2 sm:p-3 bg-slate-100 rounded-lg flex items-center flex-1 max-w-xs sm:max-w-md mx-4"
           onSubmit={handleSubmit}
         >
           <input
             type="text"
             placeholder="Search..."
-            className="focus:outline-none bg-transparent w-24 sm:w-64"
+            className="focus:outline-none bg-transparent w-full text-sm sm:text-base"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
 
           <button>
-            <FaSearch className="text-slate-600" />
+            <FaSearch className="text-slate-600 text-sm sm:text-base" />
           </button>
         </form>
 
-        <ul className="flex gap-4">
+        <ul className="flex gap-2 sm:gap-4 items-center">
           <Link to={"/"}>
-            <li className="hidden lg:inline text-slate-700 hover:underline">
+            <li className="hidden lg:inline text-slate-700 hover:underline text-sm">
               Home
             </li>
           </Link>
 
           <Link to={"/about"}>
-            <li className="hidden lg:inline text-slate-700 hover:underline">
+            <li className="hidden lg:inline text-slate-700 hover:underline text-sm">
               About
             </li>
           </Link>
 
           <Link to={"/news"}>
-            <li className="hidden lg:inline text-slate-700 hover:underline">
+            <li className="hidden lg:inline text-slate-700 hover:underline text-sm">
               News Articles
             </li>
           </Link>
@@ -112,33 +112,33 @@ const Header = () => {
         {currentUser ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <div>
+              <div className="cursor-pointer">
                 <img
                   src={currentUser.profilePicture}
                   alt="user photo"
-                  className="w-10 h-10 rounded-full"
+                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-full"
                 />
               </div>
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent className="w-60">
+            <DropdownMenuContent className="w-48 sm:w-60">
               <DropdownMenuLabel>My Account</DropdownMenuLabel>
 
               <DropdownMenuSeparator className="bg-gray-400" />
 
-              <DropdownMenuItem className="block font-semibold text-sm">
+              <DropdownMenuItem className="block font-semibold text-xs sm:text-sm">
                 <div className="flex flex-col gap-1">
                   <span>@{currentUser.username}</span>
-                  <span>@{currentUser.email}</span>
+                  <span className="text-xs text-gray-500">@{currentUser.email}</span>
                 </div>
               </DropdownMenuItem>
 
-              <DropdownMenuItem className="font-semibold mt-2">
+              <DropdownMenuItem className="font-semibold mt-2 text-sm">
                 <Link to="/dashboard?tab=profile">Profile</Link>
               </DropdownMenuItem>
 
               <DropdownMenuItem
-                className="font-semibold mt-2"
+                className="font-semibold mt-2 text-sm"
                 onClick={handleSignout}
               >
                 Sign Out
@@ -147,7 +147,7 @@ const Header = () => {
           </DropdownMenu>
         ) : (
           <Link to={"/sign-in"}>
-            <Button>Sign In</Button>
+            <Button className="text-xs sm:text-sm px-3 sm:px-4 py-2">Sign In</Button>
           </Link>
         )}
       </div>

@@ -20,6 +20,9 @@ export const create = async (req, res, next) => {
     ...req.body,
     slug,
     userId: req.user.id,
+    // Use imageUrl if provided, otherwise fall back to image field
+    image: req.body.imageUrl || req.body.image,
+    imageUrl: req.body.imageUrl || req.body.image,
   })
 
   try {
@@ -154,7 +157,8 @@ export const updatepost = async (req, res, next) => {
           title: req.body.title,
           content: req.body.content,
           category: req.body.category,
-          image: req.body.image,
+          image: req.body.imageUrl || req.body.image,
+          imageUrl: req.body.imageUrl || req.body.image,
         },
       },
       { new: true }
