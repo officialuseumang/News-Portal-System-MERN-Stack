@@ -16,6 +16,10 @@ import EditPost from "./pages/EditPost"
 import PostDetails from "./pages/PostDetails"
 import ScrollToTop from "./components/shared/ScrollToTop"
 import Search from "./pages/Search"
+import ProfilePictureDemo from "./components/shared/ProfilePictureDemo"
+import UploadTest from "./components/shared/UploadTest"
+import AuthTest from "./components/shared/AuthTest"
+import FileTestPage from "./components/shared/FileTestPage"
 
 const App = () => {
   console.log("App component loading...")
@@ -35,20 +39,24 @@ const App = () => {
 
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
-        <Route path="/search" element={<Search />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/profile-demo" element={<ProfilePictureDemo />} />
+          <Route path="/upload-test" element={<UploadTest />} />
+          <Route path="/auth-test" element={<AuthTest />} />
+          <Route path="/file-test" element={<FileTestPage />} />
+          
+          <Route element={<PrivateRoute />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+          </Route>
 
-        <Route element={<PrivateRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-        </Route>
+          <Route element={<AdminPrivateRoute />}>
+            <Route path="/create-post" element={<CreatePost />} />
+            <Route path="/update-post/:postId" element={<EditPost />} />
+          </Route>
 
-        <Route element={<AdminPrivateRoute />}>
-          <Route path="/create-post" element={<CreatePost />} />
-          <Route path="/update-post/:postId" element={<EditPost />} />
-        </Route>
-
-        <Route path="/news" element={<Search />} />
-        <Route path="/post/:postSlug" element={<PostDetails />} />
-      </Routes>
+          <Route path="/news" element={<Search />} />
+          <Route path="/post/:postSlug" element={<PostDetails />} />
+        </Routes>
 
       <Footer />
 

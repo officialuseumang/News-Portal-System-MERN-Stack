@@ -5,6 +5,7 @@ import { Textarea } from "../ui/textarea"
 import { Button } from "../ui/button"
 import { useToast } from "@/hooks/use-toast"
 import Comment from "./Comment"
+import ProfilePicture from "./ProfilePicture"
 
 const CommentSection = ({ postId }) => {
   const { toast } = useToast()
@@ -141,10 +142,10 @@ const CommentSection = ({ postId }) => {
         <div className="flex items-center gap-1 my-5 text-gray-500 text-sm">
           <p>Signed in as:</p>
 
-          <img
-            src={currentUser.profilePicture ? (currentUser.profilePicture.includes('?') ? currentUser.profilePicture : `${currentUser.profilePicture}?v=${currentUser.updatedAt}`) : "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"}
-            alt="Profile Pic"
-            className="h-5 w-5 object-cover rounded-full"
+          <ProfilePicture
+            size="h-5 w-5"
+            showViewer={false}
+            onImageUpdate={null}
           />
 
           <Link

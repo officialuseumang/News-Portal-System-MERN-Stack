@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { signOutSuccess } from "@/redux/user/userSlice"
+import ProfilePicture from "./ProfilePicture"
 
 const Header = () => {
   const dispatch = useDispatch()
@@ -183,13 +184,10 @@ const Header = () => {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <div className="cursor-pointer">
-                  <img
-                    src={getProfilePictureUrl(currentUser.profilePicture) || "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"}
-                    alt="user photo"
-                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover"
-                    onError={(e) => {
-                      e.target.src = "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"
-                    }}
+                  <ProfilePicture
+                    size="w-8 h-8 sm:w-10 sm:h-10"
+                    showViewer={false}  // Don't show viewer in header
+                    onImageUpdate={null}  // Read-only in header
                   />
                 </div>
               </DropdownMenuTrigger>

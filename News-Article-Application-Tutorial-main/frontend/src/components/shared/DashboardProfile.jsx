@@ -23,81 +23,81 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "../ui/alert-dialog"
+import ProfilePicture from "./ProfilePicture"
 
 const DashboardProfile = () => {
   const { currentUser, error, loading } = useSelector((state) => state.user)
 
-  const profilePicRef = useRef()
   const dispatch = useDispatch()
   const { toast } = useToast()
 
-  const [imageFile, setImageFile] = useState(null)
-  const [imageFileUrl, setImageFileUrl] = useState(null)
-  const [imageUploading, setImageUploading] = useState(false)
   const [formData, setFormData] = useState({})
-  const [refreshKey, setRefreshKey] = useState(0) // For forcing image refresh
+  const [refreshKey, setRefreshKey] = useState(0) // For forcing component refresh
 
   console.log("Current user profile picture:", currentUser?.profilePicture)
-  console.log("Image file URL:", imageFileUrl)
-
-  const getProfilePictureUrl = (url) => {
-    if (!url || url.includes('pixabay.com')) return url
-    // Add cache-busting parameter for local images only when the URL changes
-    return url.includes('?') ? url : `${url}?v=${currentUser?.updatedAt || Date.now()}`
-  }
 
   // console.log(formData)
-
-  const handleImageChange = (e) => {
-    const file = e.target.files[0]
-
-    // console.log(file)
-    if (file) {
-      setImageFile(file)
-      setImageFileUrl(URL.createObjectURL(file))
-    }
-  }
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.id]: e.target.value })
   }
 
-  const uploadImage = async () => {
-    if (!imageFile) return currentUser.profilePicture
-
+  const handleProfilePictureUpdate = async (newProfilePictureUrl) => {
     try {
-      setImageUploading(true)
-      
-      console.log("Starting image upload for profile picture...")
-      
-      // Create FormData for file upload
-      const formDataUpload = new FormData()
-      formDataUpload.append('image', imageFile)
+      dispatch(updateStart())
 
-      // Upload to our backend
-      const uploadRes = await fetch('/api/upload/upload-profile-image', {
-        method: 'POST',
-        body: formDataUpload,
-      })
-
-      const uploadData = await uploadRes.json()
-      console.log("Upload response:", uploadData)
-
-      if (!uploadRes.ok) {
-        throw new Error(uploadData.message || 'Upload failed')
+      const updateProfile = {
+        ...formData,
+        profilePicture: newProfilePictureUrl,
+        updatedAt: new Date().toISOString(), // Add timestamp for cache busting
       }
 
-      setImageUploading(false)
-      
-      // Return the full server URL for the profile picture
-      const fullImageUrl = `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${uploadData.imageUrl}`
-      console.log("Profile picture URL:", fullImageUrl)
-      return fullImageUrl
+      console.log("Updating profile with new picture:", updateProfile)
+
+      const res = await fetch(`/api/user/update/${currentUser._id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include", // Include cookies for authentication
+        body: JSON.stringify(updateProfile),
+      })
+
+      const data = await res.json()
+      console.log("Profile picture update response:", data)
+
+      if (data.success === false) {
+        console.error("Profile picture update failed:", data.message)
+        toast({ 
+          title: "Update user failed. Please try again!",
+          description: data.message || "Unknown error occurred",
+          variant: "destructive"
+        })
+        dispatch(updateFailure(data.message))
+      } else {
+        console.log("Profile picture update successful:", data)
+        
+        // Update Redux state with new data including timestamp
+        const updatedUser = {
+          ...data,
+          updatedAt: new Date().toISOString()
+        }
+        
+        dispatch(updateSuccess(updatedUser))
+        toast({ title: "Profile picture updated successfully." })
+        
+        // Force component refresh
+        setRefreshKey(prev => prev + 1)
+        
+        // Clear browser cache for this image by adding timestamp
+        if (data.profilePicture) {
+          const img = new Image()
+          img.src = `${data.profilePicture}?v=${Date.now()}`
+        }
+      }
     } catch (error) {
-      setImageUploading(false)
-      toast({ title: "Image upload failed. Please try again!" })
-      console.log("Image upload failed: ", error)
-      return currentUser.profilePicture // Return current profile picture if upload fails
+      toast({ title: "Update user failed. Please try again!" })
+      dispatch(updateFailure(error.message))
     }
   }
 
@@ -107,12 +107,8 @@ const DashboardProfile = () => {
     try {
       dispatch(updateStart())
 
-      // wait for image upload
-      const profilePicture = await uploadImage()
-
       const updateProfile = {
         ...formData,
-        profilePicture,
       }
 
       console.log("Updating profile with data:", updateProfile)
@@ -122,6 +118,7 @@ const DashboardProfile = () => {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include", // Include cookies for authentication
         body: JSON.stringify(updateProfile),
       })
 
@@ -135,11 +132,7 @@ const DashboardProfile = () => {
         dispatch(updateSuccess(data))
         toast({ title: "User updated successfully." })
         
-        // Clear the temporary image preview
-        setImageFile(null)
-        setImageFileUrl(null)
-        
-        // Force image refresh
+        // Force component refresh
         setRefreshKey(prev => prev + 1)
       }
     } catch (error) {
@@ -194,35 +187,14 @@ const DashboardProfile = () => {
       </h1>
 
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-        <input
-          type="file"
-          accept="image/*"
-          hidden
-          ref={profilePicRef}
-          onChange={handleImageChange}
-        />
-
-        <div className="w-32 h-32 self-center cursor-pointer overflow-hidden relative">
-          <img
+        {/* Profile Picture with Facebook-style functionality */}
+        <div className="self-center">
+          <ProfilePicture
             key={refreshKey}
-            src={
-              imageFileUrl || 
-              getProfilePictureUrl(currentUser.profilePicture) || 
-              "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"
-            }
-            alt="Profile"
-            className={`rounded-full w-full h-full object-cover border-8 border-gray-300 ${imageUploading ? 'opacity-60' : ''}`}
-            onClick={() => profilePicRef.current.click()}
-            onError={(e) => {
-              console.log("Image failed to load:", e.target.src)
-              e.target.src = "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"
-            }}
+            size="w-32 h-32"
+            showViewer={true}
+            onImageUpdate={handleProfilePictureUpdate}
           />
-          {imageUploading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 rounded-full">
-              <div className="text-white text-xs">Uploading...</div>
-            </div>
-          )}
         </div>
 
         <Input
@@ -251,8 +223,8 @@ const DashboardProfile = () => {
           onChange={handleChange}
         />
 
-        <Button type="submit" className="h-12 bg-green-600" disabled={loading || imageUploading}>
-          {loading || imageUploading ? "Loading..." : "Update Profile"}
+        <Button type="submit" className="h-12 bg-green-600" disabled={loading}>
+          {loading ? "Loading..." : "Update Profile"}
         </Button>
       </form>
 
