@@ -2,6 +2,7 @@ import { signOutSuccess } from "@/redux/user/userSlice"
 import React from "react"
 import { FaHome, FaSignOutAlt, FaUserAlt } from "react-icons/fa"
 import { IoIosCreate, IoIosDocument } from "react-icons/io"
+import { MdDashboardCustomize } from "react-icons/md"
 import { useDispatch, useSelector } from "react-redux"
 import { Link } from "react-router-dom"
 
@@ -29,7 +30,15 @@ const BottomNavBar = () => {
   }
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-200 border-t border-gray-300 p-2 flex justify-around">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-200 border-t border-gray-300 p-2 flex justify-around z-50">
+      <Link
+        to="/dashboard?tab=dashboard"
+        className="flex flex-col items-center text-slate-800"
+      >
+        <MdDashboardCustomize size={20} />
+        <span className="text-xs">Dashboard</span>
+      </Link>
+
       <Link
         to="/dashboard?tab=profile"
         className="flex flex-col items-center text-slate-800"

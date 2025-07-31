@@ -30,9 +30,7 @@ const Dashboard = () => {
         <DashboardSidebar />
       </div>
 
-      <BottomNavBar />
-
-      <div className="w-full">
+      <div className="w-full mb-16 md:mb-0">
         {/* profile */}
         {tab === "profile" && <DashboardProfile />}
 
@@ -48,6 +46,8 @@ const Dashboard = () => {
         {/* dashboard main component */}
         {tab === "dashboard" && <MainDashboard />}
       </div>
+
+      <BottomNavBar />
     </div>
   )
 }
