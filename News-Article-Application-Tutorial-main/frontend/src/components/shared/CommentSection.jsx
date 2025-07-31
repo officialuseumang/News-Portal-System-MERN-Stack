@@ -142,7 +142,7 @@ const CommentSection = ({ postId }) => {
           <p>Signed in as:</p>
 
           <img
-            src={currentUser.profilePicture}
+            src={currentUser.profilePicture ? (currentUser.profilePicture.includes('?') ? currentUser.profilePicture : `${currentUser.profilePicture}?v=${currentUser.updatedAt}`) : "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"}
             alt="Profile Pic"
             className="h-5 w-5 object-cover rounded-full"
           />

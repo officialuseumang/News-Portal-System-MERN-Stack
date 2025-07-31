@@ -23,7 +23,6 @@ import {
   signInSuccess,
 } from "@/redux/user/userSlice"
 import GoogleAuth from "@/components/shared/GoogleAuth"
-import TestAdminLogin from "@/components/TestAdminLogin"
 
 const formSchema = z.object({
   email: z.string().min({ message: "Invalid email address." }),
@@ -161,11 +160,6 @@ const SignInForm = () => {
               </Button>
 
               <GoogleAuth />
-
-              {/* Test Admin Login - Remove after Firebase is set up */}
-              <div className="mt-3 sm:mt-4">
-                <TestAdminLogin />
-              </div>
             </form>
           </Form>
 

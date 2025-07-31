@@ -38,23 +38,31 @@ export const updateUser = async (req, res, next) => {
   }
 
   try {
+    console.log("Updating user with data:", req.body)
+    
+    // Build update object dynamically to avoid overwriting with undefined values
+    const updateFields = {}
+    
+    if (req.body.username) updateFields.username = req.body.username
+    if (req.body.email) updateFields.email = req.body.email
+    if (req.body.profilePicture) updateFields.profilePicture = req.body.profilePicture
+    if (req.body.password) updateFields.password = req.body.password
+    
+    console.log("Update fields:", updateFields)
+    
     const updatedUser = await User.findByIdAndUpdate(
       req.params.userId,
-      {
-        $set: {
-          username: req.body.username,
-          email: req.body.email,
-          profilePicture: req.body.profilePicture,
-          password: req.body.password,
-        },
-      },
+      { $set: updateFields },
       { new: true }
     )
+
+    console.log("Updated user:", updatedUser)
 
     const { password: pass, ...rest } = updatedUser._doc
 
     res.status(200).json(rest)
   } catch (error) {
+    console.log("Error updating user:", error)
     next(error)
   }
 }

@@ -142,37 +142,3 @@ export const google = async (req, res, next) => {
     next(error)
   }
 }
-
-// Test admin login route for development
-export const testAdminLogin = async (req, res, next) => {
-  const { email } = req.body
-
-  try {
-    // Check if MongoDB is connected
-    if (mongoose.connection.readyState !== 1) {
-      return next(errorHandler(503, "Database connection unavailable. Please try again later."))
-    }
-
-    const user = await User.findOne({ email }).maxTimeMS(5000)
-
-    if (!user) {
-      return next(errorHandler(404, "User not found. Please sign up first."))
-    }
-
-    const token = jwt.sign(
-      { id: user._id, isAdmin: user.isAdmin },
-      process.env.JWT_SECRET
-    )
-
-    const { password: pass, ...rest } = user._doc
-
-    return res
-      .status(200)
-      .cookie("access_token", token, {
-        httpOnly: true,
-      })
-      .json(rest)
-  } catch (error) {
-    next(error)
-  }
-}

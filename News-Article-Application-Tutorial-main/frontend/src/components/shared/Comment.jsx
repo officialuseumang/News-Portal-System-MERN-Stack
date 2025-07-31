@@ -74,7 +74,7 @@ const Comment = ({ comment, onLike, onEdit, onDelete }) => {
     <div className="flex p-4 border-b border-slate-300 text-sm gap-2">
       <div className="flex-shrink-0 mr-0">
         <img
-          src={user.profilePicture}
+          src={user.profilePicture ? (user.profilePicture.includes('?') ? user.profilePicture : `${user.profilePicture}?v=${user.updatedAt}`) : "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"}
           alt={user.username}
           className="w-10 h-10 rounded-full bg-gray-200"
         />

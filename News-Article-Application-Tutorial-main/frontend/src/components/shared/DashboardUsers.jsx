@@ -130,7 +130,7 @@ const DashboardUsers = () => {
 
                   <TableCell>
                     <img
-                      src={user.profilePicture}
+                      src={user.profilePicture ? (user.profilePicture.includes('?') ? user.profilePicture : `${user.profilePicture}?v=${user.updatedAt}`) : "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"}
                       alt={user.username}
                       className="w-10 h-10 object-cover bg-gray-500 rounded-full"
                     />

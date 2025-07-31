@@ -62,6 +62,12 @@ const Header = () => {
     navigate(`/search?${searchQuery}`)
   }
 
+  const getProfilePictureUrl = (url) => {
+    if (!url || url.includes('pixabay.com')) return url
+    // Add cache-busting parameter for local images only when the URL changes
+    return url.includes('?') ? url : `${url}?v=${currentUser?.updatedAt || Date.now()}`
+  }
+
   return (
     <header className="border-b border-slate-300 bg-white sticky top-0 z-50">
       <div className="flex justify-between items-center max-w-6xl mx-auto p-3 sm:p-4">
@@ -114,9 +120,12 @@ const Header = () => {
             <DropdownMenuTrigger asChild>
               <div className="cursor-pointer">
                 <img
-                  src={currentUser.profilePicture}
+                  src={getProfilePictureUrl(currentUser.profilePicture) || "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"}
                   alt="user photo"
-                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-full"
+                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover"
+                  onError={(e) => {
+                    e.target.src = "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"
+                  }}
                 />
               </div>
             </DropdownMenuTrigger>
