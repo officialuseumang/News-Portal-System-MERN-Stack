@@ -28,6 +28,9 @@ import ProfilePicture from "./ProfilePicture"
 const DashboardProfile = () => {
   const { currentUser, error, loading } = useSelector((state) => state.user)
 
+  console.log("DashboardProfile component rendering")
+  console.log("Current user in DashboardProfile:", currentUser)
+
   const dispatch = useDispatch()
   const { toast } = useToast()
 
@@ -181,14 +184,45 @@ const DashboardProfile = () => {
   }
 
   return (
-    <div className="max-w-lg mx-auto p-3 w-full">
-      <h1 className="my-7 text-center font-semibold text-3xl">
+    <div 
+      className="max-w-lg mx-auto p-3 w-full"
+      style={{
+        maxWidth: '32rem',
+        margin: '0 auto',
+        padding: '1rem',
+        width: '100%'
+      }}
+    >
+      <h1 
+        className="my-7 text-center font-semibold text-3xl"
+        style={{
+          margin: '1.75rem 0',
+          textAlign: 'center',
+          fontWeight: '600',
+          fontSize: '1.875rem',
+          color: '#1f2937'
+        }}
+      >
         Update Your Profile
       </h1>
 
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+      <form 
+        className="flex flex-col gap-4" 
+        onSubmit={handleSubmit}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem'
+        }}
+      >
         {/* Profile Picture with Facebook-style functionality */}
-        <div className="self-center">
+        <div 
+          className="self-center"
+          style={{
+            alignSelf: 'center',
+            marginBottom: '1rem'
+          }}
+        >
           <ProfilePicture
             key={refreshKey}
             size="w-32 h-32"
@@ -204,6 +238,13 @@ const DashboardProfile = () => {
           defaultValue={currentUser.username}
           className="h-12 border border-slate-400 focus-visible:ring-0 focus-visible:ring-offset-0"
           onChange={handleChange}
+          style={{
+            height: '3rem',
+            border: '1px solid #94a3b8',
+            borderRadius: '0.375rem',
+            padding: '0.5rem 1rem',
+            fontSize: '1rem'
+          }}
         />
 
         <Input
@@ -213,6 +254,13 @@ const DashboardProfile = () => {
           defaultValue={currentUser.email}
           className="h-12 border border-slate-400 focus-visible:ring-0 focus-visible:ring-offset-0"
           onChange={handleChange}
+          style={{
+            height: '3rem',
+            border: '1px solid #94a3b8',
+            borderRadius: '0.375rem',
+            padding: '0.5rem 1rem',
+            fontSize: '1rem'
+          }}
         />
 
         <Input
@@ -221,17 +269,58 @@ const DashboardProfile = () => {
           placeholder="password"
           className="h-12 border border-slate-400 focus-visible:ring-0 focus-visible:ring-offset-0"
           onChange={handleChange}
+          style={{
+            height: '3rem',
+            border: '1px solid #94a3b8',
+            borderRadius: '0.375rem',
+            padding: '0.5rem 1rem',
+            fontSize: '1rem'
+          }}
         />
 
-        <Button type="submit" className="h-12 bg-green-600" disabled={loading}>
+        <Button 
+          type="submit" 
+          className="h-12 bg-green-600" 
+          disabled={loading}
+          style={{
+            height: '3rem',
+            backgroundColor: '#16a34a',
+            color: 'white',
+            borderRadius: '0.375rem',
+            border: 'none',
+            fontSize: '1rem',
+            fontWeight: '500',
+            cursor: loading ? 'not-allowed' : 'pointer',
+            opacity: loading ? 0.7 : 1
+          }}
+        >
           {loading ? "Loading..." : "Update Profile"}
         </Button>
       </form>
 
-      <div className="text-red-500 flex justify-between mt-5 ">
+      <div 
+        className="text-red-500 flex justify-between mt-5"
+        style={{
+          color: '#ef4444',
+          display: 'flex',
+          justifyContent: 'space-between',
+          marginTop: '1.25rem'
+        }}
+      >
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="ghost" className="cursor-pointer">
+            <Button 
+              variant="ghost" 
+              className="cursor-pointer"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#ef4444',
+                cursor: 'pointer',
+                padding: '0.5rem 1rem',
+                fontSize: '1rem'
+              }}
+            >
               Delete Account
             </Button>
           </AlertDialogTrigger>
@@ -251,6 +340,10 @@ const DashboardProfile = () => {
               <AlertDialogAction
                 className="bg-red-600"
                 onClick={handleDeleteUser}
+                style={{
+                  backgroundColor: '#dc2626',
+                  color: 'white'
+                }}
               >
                 Continue
               </AlertDialogAction>
@@ -262,12 +355,28 @@ const DashboardProfile = () => {
           variant="ghost"
           className="cursor-pointer"
           onClick={handleSignout}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: '#ef4444',
+            cursor: 'pointer',
+            padding: '0.5rem 1rem',
+            fontSize: '1rem'
+          }}
         >
           Sign Out
         </Button>
       </div>
 
-      <p className="text-red-600">{error}</p>
+      <p 
+        className="text-red-600"
+        style={{
+          color: '#dc2626',
+          marginTop: '1rem'
+        }}
+      >
+        {error}
+      </p>
     </div>
   )
 }

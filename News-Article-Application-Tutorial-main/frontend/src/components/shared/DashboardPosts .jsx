@@ -21,6 +21,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "../ui/alert-dialog"
+import postEventManager from "../../utils/postEventManager"
 
 const DashboardPosts = () => {
   const { currentUser } = useSelector((state) => state.user)
@@ -50,7 +51,7 @@ const DashboardPosts = () => {
       }
     }
 
-    if (currentUser.isAdmin) {
+    if (currentUser._id) {
       fetchPosts()
     }
   }, [currentUser._id])
@@ -93,9 +94,13 @@ const DashboardPosts = () => {
       if (!res.ok) {
         console.log(data.message)
       } else {
+        // Remove from local state
         setUserPosts((prev) =>
           prev.filter((post) => post._id !== postIdToDelete)
         )
+        
+        // Notify all other components about the deletion
+        postEventManager.notifyPostDeleted(postIdToDelete)
       }
     } catch (error) {
       console.log(error.message)
@@ -104,7 +109,7 @@ const DashboardPosts = () => {
 
   return (
     <div className="flex flex-col items-center justify-center w-full p-3">
-      {currentUser.isAdmin && userPosts.length > 0 ? (
+      {currentUser._id && userPosts.length > 0 ? (
         <>
           <Table>
             <TableCaption>A list of your published articles.</TableCaption>

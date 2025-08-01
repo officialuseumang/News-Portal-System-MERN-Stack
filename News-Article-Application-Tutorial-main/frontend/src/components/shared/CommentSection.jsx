@@ -20,6 +20,11 @@ const CommentSection = ({ postId }) => {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
+    if (!currentUser) {
+      navigate('/sign-up')
+      return
+    }
+
     if (comment.length > 200) {
       toast({
         title: "Comment length must be lower than or equal to 200 characters",
@@ -74,7 +79,7 @@ const CommentSection = ({ postId }) => {
   const handleLike = async (commentId) => {
     try {
       if (!currentUser) {
-        navigate("/sign-in")
+        navigate("/sign-up")
         return
       }
 
@@ -115,7 +120,7 @@ const CommentSection = ({ postId }) => {
       // console.log(commentId)
 
       if (!currentUser) {
-        navigate("/sign-in")
+        navigate("/sign-up")
 
         return
       }
@@ -158,6 +163,10 @@ const CommentSection = ({ postId }) => {
       ) : (
         <div className="text-sm text-gray-700 my-5 flex gap-1">
           You must be signed in to comment.
+          <Link to={"/sign-up"} className="text-blue-600 hover:underline">
+            Sign Up
+          </Link>
+          <span>or</span>
           <Link to={"/sign-in"} className="text-blue-600 hover:underline">
             Sign In
           </Link>

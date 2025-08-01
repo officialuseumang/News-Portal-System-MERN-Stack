@@ -13,15 +13,12 @@ import {
   TableHeader,
   TableRow,
 } from "../ui/table"
+import postEventManager from "../../utils/postEventManager"
 
 const MainDashboard = () => {
   const [users, setUsers] = useState([])
   const [comments, setComments] = useState([])
   const [posts, setPosts] = useState([])
-
-  //   console.log(users)
-  //   console.log(comments)
-  //   console.log(posts)
 
   const [totalUsers, setTotalUsers] = useState(0)
   const [totalPosts, setTotalPosts] = useState(0)
@@ -36,7 +33,6 @@ const MainDashboard = () => {
     const fetchUsers = async () => {
       try {
         const res = await fetch("/api/user/getusers?limit=5")
-
         const data = await res.json()
 
         if (res.ok) {
@@ -52,7 +48,6 @@ const MainDashboard = () => {
     const fetchPosts = async () => {
       try {
         const res = await fetch("/api/post/getposts?limit=5")
-
         const data = await res.json()
 
         if (res.ok) {
@@ -68,7 +63,6 @@ const MainDashboard = () => {
     const fetchComments = async () => {
       try {
         const res = await fetch("/api/comment/getcomments?limit=5")
-
         const data = await res.json()
 
         if (res.ok) {
@@ -88,9 +82,42 @@ const MainDashboard = () => {
     }
   }, [currentUser])
 
+  // Subscribe to post events (deletions, updates, etc.)
+  useEffect(() => {
+    const unsubscribe = postEventManager.subscribe((event) => {
+      console.log('MainDashboard component received post event:', event)
+      
+      if (event.type === 'POST_DELETED') {
+        setPosts(prevPosts => postEventManager.removePostFromArray(prevPosts, event.postId))
+        setTotalPosts(prev => prev - 1)
+      } else if (event.type === 'POST_CREATED') {
+        setPosts(prevPosts => {
+          const newPosts = postEventManager.addPostToArray(prevPosts, event.post)
+          return newPosts.slice(0, 5)
+        })
+        setTotalPosts(prev => prev + 1)
+      } else if (event.type === 'POST_UPDATED') {
+        setPosts(prevPosts => postEventManager.updatePostInArray(prevPosts, event.post))
+      }
+    })
+
+    return unsubscribe
+  }, [])
+
   return (
-    <div className="p-3 md:mx-auto">
-      <div className="flex-wrap flex gap-4 justify-center">
+    <div className="p-4 bg-gray-50 min-h-screen">
+      {/* Dashboard Header */}
+      <div className="bg-blue-50 p-4 mb-6 rounded-lg border-2 border-blue-200 text-center">
+        <h1 className="text-2xl font-bold text-blue-800 mb-2">
+          📊 Dashboard Overview
+        </h1>
+        <p className="text-slate-600 text-sm">
+          Welcome back! Here are your statistics.
+        </p>
+      </div>
+      
+      {/* Statistics Cards */}
+      <div className="flex flex-wrap gap-4 justify-center mb-8">
         <DashboardCard
           title="All Users"
           description={`${convertToReadableFormat(
@@ -137,122 +164,149 @@ const MainDashboard = () => {
         />
       </div>
 
-      <div className="flex flex-wrap gap-4 py-3 mx-auto justify-center">
-        <div className="flex flex-col w-full md:w-auto shadow-md p-2 rounded-md">
-          <div className="flex justify-between items-center p-3 text-sm font-semibold">
-            <h1 className="text-center p-2 text-xl font-bold text-slate-700">
+      {/* Data Tables */}
+      <div className="flex flex-wrap gap-6 justify-center">
+        {/* Recent Users */}
+        <div className="bg-white shadow-lg rounded-lg p-6 w-full lg:w-auto min-w-96">
+          <div className="flex justify-between items-center mb-4">
+            <h1 className="text-xl font-bold text-slate-700">
               Recent Users
             </h1>
-
-            <Button>
-              <Link to={"/dashboard?tab=users"}>See all</Link>
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Link to="/dashboard?tab=users" className="text-white no-underline">
+                See all
+              </Link>
             </Button>
           </div>
 
           <Table>
-            <TableCaption>A list of your recent users.</TableCaption>
-
+            <TableCaption className="text-gray-500 mb-4">
+              A list of your recent users.
+            </TableCaption>
             <TableHeader>
-              <TableRow>
-                <TableHead>User image</TableHead>
-                <TableHead>Username</TableHead>
+              <TableRow className="border-b border-gray-200">
+                <TableHead className="text-left font-medium text-gray-600">
+                  User image
+                </TableHead>
+                <TableHead className="text-left font-medium text-gray-600">
+                  Username
+                </TableHead>
               </TableRow>
             </TableHeader>
-
-            {users.map((user) => (
-              <TableBody className="divide-y" key={user._id}>
-                <TableRow>
-                  <TableCell>
+            <TableBody>
+              {users.map((user) => (
+                <TableRow key={user._id} className="border-b border-gray-100">
+                  <TableCell className="py-3">
                     <img
                       src={user.profilePicture ? (user.profilePicture.includes('?') ? user.profilePicture : `${user.profilePicture}?v=${user.updatedAt}`) : "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"}
                       alt={user.username}
                       className="w-10 h-10 object-cover bg-gray-200 rounded-full"
                     />
                   </TableCell>
-
-                  <TableCell className="w-32">{user.username}</TableCell>
+                  <TableCell className="py-3 text-gray-700">
+                    {user.username}
+                  </TableCell>
                 </TableRow>
-              </TableBody>
-            ))}
+              ))}
+            </TableBody>
           </Table>
         </div>
 
-        <div className="flex flex-col w-full md:w-auto shadow-md p-2 rounded-md">
-          <div className="flex justify-between items-center p-3 text-sm font-semibold">
-            <h1 className="text-center p-2 text-xl font-bold text-slate-700">
+        {/* Recent Comments */}
+        <div className="bg-white shadow-lg rounded-lg p-6 w-full lg:w-auto min-w-96">
+          <div className="flex justify-between items-center mb-4">
+            <h1 className="text-xl font-bold text-slate-700">
               Recent Comments
             </h1>
-
-            <Button>
-              <Link to={"/dashboard?tab=comments"}>See all</Link>
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Link to="/dashboard?tab=comments" className="text-white no-underline">
+                See all
+              </Link>
             </Button>
           </div>
 
           <Table>
-            <TableCaption>A list of your recent comments.</TableCaption>
-
+            <TableCaption className="text-gray-500 mb-4">
+              A list of your recent comments.
+            </TableCaption>
             <TableHeader>
-              <TableRow>
-                <TableHead>Comments</TableHead>
-                <TableHead>Likes</TableHead>
+              <TableRow className="border-b border-gray-200">
+                <TableHead className="text-left font-medium text-gray-600">
+                  Comments
+                </TableHead>
+                <TableHead className="text-left font-medium text-gray-600">
+                  Likes
+                </TableHead>
               </TableRow>
             </TableHeader>
-
-            {comments &&
-              comments.map((comment) => (
-                <TableBody className="divide-y" key={comment._id}>
-                  <TableRow>
-                    <TableCell className="w-96">
-                      <p className="line-clamp-2">{comment.content}</p>
+            <TableBody>
+              {comments &&
+                comments.map((comment) => (
+                  <TableRow key={comment._id} className="border-b border-gray-100">
+                    <TableCell className="py-3 max-w-xs">
+                      <p className="line-clamp-2 text-gray-700">{comment.content}</p>
                     </TableCell>
-
-                    <TableCell>{comment.numberOfLikes}</TableCell>
+                    <TableCell className="py-3 text-gray-700">
+                      {comment.numberOfLikes}
+                    </TableCell>
                   </TableRow>
-                </TableBody>
-              ))}
+                ))}
+            </TableBody>
           </Table>
         </div>
 
-        <div className="flex flex-col w-full md:w-auto shadow-md p-2 rounded-md">
-          <div className="flex justify-between items-center p-3 text-sm font-semibold">
-            <h1 className="text-center p-2 text-xl font-bold text-slate-700">
+        {/* Recent Posts */}
+        <div className="bg-white shadow-lg rounded-lg p-6 w-full lg:w-auto min-w-96">
+          <div className="flex justify-between items-center mb-4">
+            <h1 className="text-xl font-bold text-slate-700">
               Recent Posts
             </h1>
-
-            <Button>
-              <Link to={"/dashboard?tab=posts"}>See all</Link>
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Link to="/dashboard?tab=posts" className="text-white no-underline">
+                See all
+              </Link>
             </Button>
           </div>
 
           <Table>
-            <TableCaption>A list of your recent posts.</TableCaption>
-
+            <TableCaption className="text-gray-500 mb-4">
+              A list of your recent posts.
+            </TableCaption>
             <TableHeader>
-              <TableRow>
-                <TableHead>Post image</TableHead>
-                <TableHead>Post Title</TableHead>
-                <TableHead>Category</TableHead>
+              <TableRow className="border-b border-gray-200">
+                <TableHead className="text-left font-medium text-gray-600">
+                  Post image
+                </TableHead>
+                <TableHead className="text-left font-medium text-gray-600">
+                  Post Title
+                </TableHead>
+                <TableHead className="text-left font-medium text-gray-600">
+                  Category
+                </TableHead>
               </TableRow>
             </TableHeader>
-
-            {posts &&
-              posts.map((post) => (
-                <TableBody className="divide-y" key={post._id}>
-                  <TableRow>
-                    <TableCell>
+            <TableBody>
+              {posts &&
+                posts.map((post) => (
+                  <TableRow key={post._id} className="border-b border-gray-100">
+                    <TableCell className="py-3">
                       <img
                         src={post.image}
                         alt={post.title}
                         className="w-10 h-10 object-cover bg-gray-200 rounded-full"
                       />
                     </TableCell>
-
-                    <TableCell className="w-80">{post.title}</TableCell>
-
-                    <TableCell className="w-5">{post.category}</TableCell>
+                    <TableCell className="py-3 max-w-xs text-gray-700">
+                      <div className="truncate">{post.title}</div>
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
+                        {post.category}
+                      </span>
+                    </TableCell>
                   </TableRow>
-                </TableBody>
-              ))}
+                ))}
+            </TableBody>
           </Table>
         </div>
       </div>

@@ -14,6 +14,8 @@ import React, { useState } from "react"
 import ReactQuill from "react-quill"
 import "react-quill/dist/quill.snow.css"
 import { useNavigate } from "react-router-dom"
+import postEventManager from "../utils/postEventManager"
+import { NEWS_CATEGORIES } from "../constants/categories"
 
 const CreatePost = () => {
   const { toast } = useToast()
@@ -114,6 +116,10 @@ const CreatePost = () => {
       if (res.ok) {
         toast({ title: "Article Published Successfully!" })
         setCreatePostError(null)
+        
+        // Notify other components about the new post
+        postEventManager.notifyPostCreated(data)
+        
         navigate(`/post/${data.slug}`)
       }
     } catch (error) {
@@ -154,9 +160,11 @@ const CreatePost = () => {
             <SelectContent>
               <SelectGroup>
                 <SelectLabel>Category</SelectLabel>
-                <SelectItem value="worldnews">World News</SelectItem>
-                <SelectItem value="sportsnews">Sports News</SelectItem>
-                <SelectItem value="localnews">Local News</SelectItem>
+                {NEWS_CATEGORIES.map((category) => (
+                  <SelectItem key={category.value} value={category.value}>
+                    {category.emoji} {category.displayName}
+                  </SelectItem>
+                ))}
               </SelectGroup>
             </SelectContent>
           </Select>

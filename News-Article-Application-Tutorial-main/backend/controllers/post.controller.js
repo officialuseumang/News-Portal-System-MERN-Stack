@@ -58,14 +58,14 @@ export const getPosts = async (req, res, next) => {
 
     const totalPosts = await Post.countDocuments()
 
-    // If no posts exist, return demo data for better UX
-    if (posts.length === 0 && totalPosts === 0) {
+    // Only return demo data if no posts exist globally AND no specific user filter is applied
+    if (posts.length === 0 && totalPosts === 0 && !req.query.userId) {
       const dummyPosts = [
         {
           _id: "demo-1",
           title: "Welcome to News Article App",
           content: "This is a sample article to demonstrate the application features. The app includes user authentication, post creation, and comment system. Sign up to start creating your own articles!",
-          category: "Technology",
+          category: "tech",
           image: "/vite.svg", // Use local vite logo
           slug: "welcome-to-news-article-app",
           userId: "demo-user",
@@ -76,7 +76,7 @@ export const getPosts = async (req, res, next) => {
           _id: "demo-2",
           title: "Getting Started with React",
           content: "React is a popular JavaScript library for building user interfaces. This article covers the basics of React development and modern web technologies.",
-          category: "Programming",
+          category: "tech",
           image: "/vite.svg", // Use local vite logo
           slug: "getting-started-with-react",
           userId: "demo-user",
@@ -87,7 +87,7 @@ export const getPosts = async (req, res, next) => {
           _id: "demo-3",
           title: "Modern Web Development",
           content: "Explore the latest trends and technologies in web development, including frameworks, tools, and best practices for building amazing applications.",
-          category: "Web Development",
+          category: "tech",
           image: "/vite.svg", // Use local vite logo
           slug: "modern-web-development",
           userId: "demo-user",
@@ -165,6 +165,110 @@ export const updatepost = async (req, res, next) => {
     )
 
     res.status(200).json(updatedPost)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const likePost = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.postId)
+
+    if (!post) {
+      return next(errorHandler(404, "Post not found!"))
+    }
+
+    const userIndex = post.likes.indexOf(req.user.id)
+    const dislikeIndex = post.dislikes.indexOf(req.user.id)
+
+    if (userIndex === -1) {
+      // User hasn't liked the post, so add the like
+      post.likes.push(req.user.id)
+      post.numberOfLikes += 1
+
+      // Remove from dislikes if exists
+      if (dislikeIndex !== -1) {
+        post.dislikes.splice(dislikeIndex, 1)
+        post.numberOfDislikes -= 1
+      }
+    } else {
+      // User already liked the post, so remove the like
+      post.likes.splice(userIndex, 1)
+      post.numberOfLikes -= 1
+    }
+
+    await post.save()
+
+    res.status(200).json({
+      likes: post.likes,
+      dislikes: post.dislikes,
+      numberOfLikes: post.numberOfLikes,
+      numberOfDislikes: post.numberOfDislikes,
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const dislikePost = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.postId)
+
+    if (!post) {
+      return next(errorHandler(404, "Post not found!"))
+    }
+
+    const userIndex = post.dislikes.indexOf(req.user.id)
+    const likeIndex = post.likes.indexOf(req.user.id)
+
+    if (userIndex === -1) {
+      // User hasn't disliked the post, so add the dislike
+      post.dislikes.push(req.user.id)
+      post.numberOfDislikes += 1
+
+      // Remove from likes if exists
+      if (likeIndex !== -1) {
+        post.likes.splice(likeIndex, 1)
+        post.numberOfLikes -= 1
+      }
+    } else {
+      // User already disliked the post, so remove the dislike
+      post.dislikes.splice(userIndex, 1)
+      post.numberOfDislikes -= 1
+    }
+
+    await post.save()
+
+    res.status(200).json({
+      likes: post.likes,
+      dislikes: post.dislikes,
+      numberOfLikes: post.numberOfLikes,
+      numberOfDislikes: post.numberOfDislikes,
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const sharePost = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.postId)
+
+    if (!post) {
+      return next(errorHandler(404, "Post not found!"))
+    }
+
+    // For shares, we'll just increment the count and add to array
+    // (shares can be done multiple times by same user)
+    post.shares.push(req.user?.id || 'anonymous')
+    post.numberOfShares += 1
+
+    await post.save()
+
+    res.status(200).json({
+      shares: post.shares,
+      numberOfShares: post.numberOfShares,
+    })
   } catch (error) {
     next(error)
   }

@@ -33,6 +33,30 @@ const postSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+    likes: {
+      type: Array,
+      default: [],
+    },
+    dislikes: {
+      type: Array,
+      default: [],
+    },
+    shares: {
+      type: Array,
+      default: [],
+    },
+    numberOfLikes: {
+      type: Number,
+      default: 0,
+    },
+    numberOfDislikes: {
+      type: Number,
+      default: 0,
+    },
+    numberOfShares: {
+      type: Number,
+      default: 0,
+    },
   },
   { timestamps: true }
 )

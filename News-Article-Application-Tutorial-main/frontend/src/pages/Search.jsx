@@ -13,6 +13,8 @@ import {
 import { Separator } from "@/components/ui/separator"
 import React, { useEffect, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
+import postEventManager from "../utils/postEventManager"
+import { NEWS_CATEGORIES } from "../constants/categories"
 
 const Search = () => {
   const location = useLocation()
@@ -77,6 +79,27 @@ const Search = () => {
 
     fetchPosts()
   }, [location.search])
+
+  // Subscribe to post events (deletions, updates, etc.)
+  useEffect(() => {
+    const unsubscribe = postEventManager.subscribe((event) => {
+      console.log('Search component received post event:', event)
+      
+      if (event.type === 'POST_DELETED') {
+        // Remove the deleted post from search results
+        setPosts(prevPosts => postEventManager.removePostFromArray(prevPosts, event.postId))
+      } else if (event.type === 'POST_CREATED') {
+        // Optionally refetch search results or add to beginning if it matches search criteria
+        // For now, just log it since search results are context-specific
+        console.log('New post created, search results may need refreshing')
+      } else if (event.type === 'POST_UPDATED') {
+        // Update the post in search results
+        setPosts(prevPosts => postEventManager.updatePostInArray(prevPosts, event.post))
+      }
+    })
+
+    return unsubscribe
+  }, [])
 
   const handleChange = (e) => {
     if (e.target.id === "searchTerm") {
@@ -188,10 +211,12 @@ const Search = () => {
               <SelectContent>
                 <SelectGroup>
                   <SelectLabel>Category:</SelectLabel>
-
-                  <SelectItem value="worldnews">World News</SelectItem>
-                  <SelectItem value="sportsnews">Sports News</SelectItem>
-                  <SelectItem value="localnews">Local News</SelectItem>
+                  <SelectItem value="">All Categories</SelectItem>
+                  {NEWS_CATEGORIES.map((category) => (
+                    <SelectItem key={category.value} value={category.value}>
+                      {category.emoji} {category.displayName}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import React, { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
+import postEventManager from "../utils/postEventManager"
 
 const PostDetails = () => {
   const { postSlug } = useParams()
@@ -65,6 +66,46 @@ const PostDetails = () => {
       console.log(error.message)
     }
   }, [])
+
+  // Subscribe to post events (deletions, updates, etc.)
+  useEffect(() => {
+    const unsubscribe = postEventManager.subscribe((event) => {
+      console.log('PostDetails component received post event:', event)
+      
+      if (event.type === 'POST_DELETED') {
+        // Remove the deleted post from recent articles sidebar
+        setRecentArticles(prevArticles => 
+          prevArticles ? postEventManager.removePostFromArray(prevArticles, event.postId) : prevArticles
+        )
+        
+        // If the current post was deleted, we could redirect to home
+        if (post && post._id === event.postId) {
+          console.log('Current post was deleted, user should be redirected')
+          // Note: In a real app, you might want to show a "Post not found" message
+          // or redirect the user to the home page
+        }
+      } else if (event.type === 'POST_CREATED') {
+        // Add new post to recent articles (keeping max 3)
+        setRecentArticles(prevArticles => {
+          if (!prevArticles) return [event.post]
+          const newArticles = postEventManager.addPostToArray(prevArticles, event.post)
+          return newArticles.slice(0, 3)
+        })
+      } else if (event.type === 'POST_UPDATED') {
+        // Update the post in recent articles
+        setRecentArticles(prevArticles => 
+          prevArticles ? postEventManager.updatePostInArray(prevArticles, event.post) : prevArticles
+        )
+        
+        // If the current post was updated, update it too
+        if (post && post._id === event.post._id) {
+          setPost(event.post)
+        }
+      }
+    })
+
+    return unsubscribe
+  }, [post])
 
   if (loading) {
     return (

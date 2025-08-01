@@ -15,6 +15,8 @@ import ReactQuill from "react-quill"
 import "react-quill/dist/quill.snow.css"
 import { useSelector } from "react-redux"
 import { useNavigate, useParams } from "react-router-dom"
+import postEventManager from "../utils/postEventManager"
+import { NEWS_CATEGORIES } from "../constants/categories"
 
 const EditPost = () => {
   const { toast } = useToast()
@@ -140,6 +142,9 @@ const EditPost = () => {
         toast({ title: "Article Updated Successfully!" })
         setUpdatePostError(null)
 
+        // Notify other components about the updated post
+        postEventManager.notifyPostUpdated(data)
+
         navigate(`/post/${data.slug}`)
       }
     } catch (error) {
@@ -182,9 +187,11 @@ const EditPost = () => {
             <SelectContent>
               <SelectGroup>
                 <SelectLabel>Category</SelectLabel>
-                <SelectItem value="worldnews">World News</SelectItem>
-                <SelectItem value="sportsnews">Sports News</SelectItem>
-                <SelectItem value="localnews">Local News</SelectItem>
+                {NEWS_CATEGORIES.map((category) => (
+                  <SelectItem key={category.value} value={category.value}>
+                    {category.emoji} {category.displayName}
+                  </SelectItem>
+                ))}
               </SelectGroup>
             </SelectContent>
           </Select>
