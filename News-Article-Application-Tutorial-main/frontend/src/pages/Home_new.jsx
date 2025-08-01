@@ -195,7 +195,7 @@ const Home = () => {
             <Button 
               onClick={handleChooseByInterest}
               variant="outline" 
-              className="border-2 border-white text-white hover:bg-white hover:text-blue-800 font-semibold py-3 px-6 sm:px-8 rounded-full text-base sm:text-lg w-full sm:w-auto"
+              className="border-2 border-white text-black hover:bg-white hover:text-blue-800 font-semibold py-3 px-6 sm:px-8 rounded-full text-base sm:text-lg w-full sm:w-auto"
             >
               🎯 Choose News by Interest
             </Button>
