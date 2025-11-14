@@ -65,8 +65,10 @@ const Dashboard = () => {
         {renderTabContent()}
       </div>
 
-      {/* Bottom navigation for mobile */}
-      <BottomNavBar />
+      {/* Bottom navigation bar for mobile */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50">
+        <BottomNavBar />
+      </div>
     </div>
   )
 }
