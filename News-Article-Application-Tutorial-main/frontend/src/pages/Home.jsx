@@ -7,6 +7,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { useSelector } from "react-redux"
 import reactionManager from "../utils/reactionManager"
 import postEventManager from "../utils/postEventManager"
+import resolveImageUrl from "../utils/imageResolver"
 import { NEWS_CATEGORIES } from "../constants/categories"
 
 // Function to strip HTML tags from content
@@ -374,7 +375,7 @@ const Home = () => {
                   <div className="flex flex-col sm:flex-row">
                     <div className="sm:w-1/3">
                       <img
-                        src={post.image || "/api/placeholder/300/200"}
+                        src={resolveImageUrl(post)}
                         alt={post.title}
                         className="w-full h-48 sm:h-full object-cover"
                       />
@@ -675,7 +676,7 @@ const QuickNewsCard = ({ post, isPopular }) => {
 
       <div className="relative">
         <img
-          src={post.image || "/api/placeholder/300/200"}
+          src={resolveImageUrl(post)}
           alt={post.title}
           className="w-full h-32 sm:h-40 object-cover group-hover:scale-105 transition-transform duration-200"
         />
@@ -763,7 +764,7 @@ const PersonalizedCard = ({ post, badge }) => {
 
       <div className="relative">
         <img
-          src={post.image || "/api/placeholder/400/250"}
+          src={resolveImageUrl(post)}
           alt={post.title}
           className="w-full h-40 sm:h-48 object-cover"
         />
@@ -882,7 +883,7 @@ const NewsCard = ({ post, isPopular = false, size = "default", currentUser }) =>
 
       <div className="relative">
         <img
-          src={post.image ? `http://localhost:5000${post.image}` : "/images/default.png"}
+          src={resolveImageUrl(post)}
           alt={post.title}
           className={`w-full object-cover transition-transform duration-200 hover:scale-105 ${isLargeCard ? 'h-48 sm:h-56' : 'h-40 sm:h-48'
             }`}

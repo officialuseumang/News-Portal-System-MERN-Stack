@@ -3,7 +3,10 @@ import PostCard from "@/components/shared/PostCard"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ChevronLeft, ChevronRight, ThumbsUp, ThumbsDown, Share2, Calendar, TrendingUp, Users, MessageCircle } from "lucide-react"
 import React, { useEffect, useState, useRef } from "react"
-import { Link } from "react-router-dom"
+import { useSelector } from "react-redux"
+import resolveImageUrl from "../utils/imageResolver"
+import { computePersonalizedList } from "../utils/personalization"
+import { Link, useNavigate } from "react-router-dom"
 
 const Home = () => {
   const [posts, setPosts] = useState([])
@@ -17,6 +20,9 @@ const Home = () => {
   const [filteredPosts, setFilteredPosts] = useState([])
   const [topFivePosts, setTopFivePosts] = useState([])
   const [userInterests, setUserInterests] = useState([])
+  const [personalizedPosts, setPersonalizedPosts] = useState(null)
+  const [trendingPosts, setTrendingPosts] = useState([])
+  const currentUser = useSelector((state) => state.user.currentUser)
 
   // News categories with emojis
   const categories = [
@@ -151,12 +157,78 @@ const Home = () => {
   useEffect(() => {
     const fetchPosts = async () => {
       try {
-        const res = await fetch("/api/post/getposts?limit=6")
+        // fetch more posts to have better candidates for personalization
+        const res = await fetch("/api/post/getposts?limit=12")
         const data = await res.json()
 
         if (res.ok) {
           setPosts(data.posts || [])
           console.log("Posts loaded successfully:", (data.posts || []).length, "posts")
+          // After loading general posts, try to compute weighted personalization
+          try {
+            const viewedRaw = localStorage.getItem('viewedCategories')
+            const viewed = viewedRaw ? JSON.parse(viewedRaw) : []
+            const engRaw = localStorage.getItem('postEngagements')
+            const engagements = engRaw ? JSON.parse(engRaw) : {}
+
+                // Prepare candidate pool: always use fetched posts; if a top viewed category exists, include category candidates
+                let candidatesMap = new Map()
+                ;(data.posts || []).forEach(p => candidatesMap.set(p._id, p))
+
+                if (viewed && viewed.length > 0) {
+                  const topCategory = viewed[0]
+                  try {
+                    const catRes = await fetch(`/api/post/getposts?category=${encodeURIComponent(topCategory)}&limit=8`)
+                    if (catRes.ok) {
+                      const catData = await catRes.json()
+                      ;(catData.posts || []).forEach(p => candidatesMap.set(p._id, p))
+                    }
+                  } catch (err) {
+                    // ignore category fetch failures
+                  }
+                }
+
+                let candidates = Array.from(candidatesMap.values())
+
+                // Exclude posts uploaded by current user from personalized candidates
+                if (currentUser && currentUser._id) {
+                  candidates = candidates.filter((p) => String(p.userId) !== String(currentUser._id))
+                }
+
+                // Exclude very recent posts (created within excludeRecentDays)
+                const excludeRecentDays = 3
+                const daysSince = (dateStr) => {
+                  if (!dateStr) return 365
+                  const d = new Date(dateStr)
+                  return (Date.now() - d.getTime()) / (1000 * 60 * 60 * 24)
+                }
+
+                candidates = candidates.filter((p) => daysSince(p.createdAt || p.updatedAt) > excludeRecentDays)
+
+                // Compute combined clicks (server + local) and sort by that to get top-read posts
+                const withClicks = candidates.map((p) => {
+                  const local = (engagements && engagements[p._id] && engagements[p._id].clicks) || 0
+                  const server = p.numberOfClicks || 0
+                  return { post: p, totalClicks: server + local }
+                })
+
+                withClicks.sort((a, b) => b.totalClicks - a.totalClicks)
+
+                const topByClicks = withClicks.slice(0, 4).map((w) => w.post)
+                setPersonalizedPosts(topByClicks)
+          } catch (err) {
+            console.warn('Personalization load failed', err)
+          }
+          // fetch trending posts for sidebar
+          try {
+            const tRes = await fetch(`/api/post/trending?limit=4`)
+            if (tRes.ok) {
+              const tData = await tRes.json()
+              setTrendingPosts(tData.posts || [])
+            }
+          } catch (err) {
+            console.warn('Could not load trending posts', err)
+          }
         } else {
           console.error("API error:", data.message || "Failed to fetch posts")
           // Set empty array as fallback
@@ -171,6 +243,69 @@ const Home = () => {
 
     fetchPosts()
   }, [])
+
+  // Recompute personalized list when local storage engagements or viewed categories change,
+  // or when the window regains focus (so clicks made on other pages update For You).
+  useEffect(() => {
+    const refreshPersonalization = async () => {
+      try {
+        const viewedRaw = localStorage.getItem('viewedCategories')
+        const viewed = viewedRaw ? JSON.parse(viewedRaw) : []
+        const engRaw = localStorage.getItem('postEngagements')
+        const engagements = engRaw ? JSON.parse(engRaw) : {}
+
+        // Build candidate pool from currently loaded posts
+        let candidatesMap = new Map()
+        (posts || []).forEach(p => candidatesMap.set(p._id, p))
+
+        let candidates = Array.from(candidatesMap.values())
+
+        // Exclude posts uploaded by current user from personalized candidates
+        if (currentUser && currentUser._id) {
+          candidates = candidates.filter((p) => String(p.userId) !== String(currentUser._id))
+        }
+
+        // Exclude very recent posts
+        const excludeRecentDays = 3
+        const daysSince = (dateStr) => {
+          if (!dateStr) return 365
+          const d = new Date(dateStr)
+          return (Date.now() - d.getTime()) / (1000 * 60 * 60 * 24)
+        }
+        candidates = candidates.filter((p) => daysSince(p.createdAt || p.updatedAt) > excludeRecentDays)
+
+        // Sort by combined clicks (server + local)
+        const withClicks = candidates.map((p) => {
+          const local = (engagements && engagements[p._id] && engagements[p._id].clicks) || 0
+          const server = p.numberOfClicks || 0
+          return { post: p, totalClicks: server + local }
+        })
+        withClicks.sort((a, b) => b.totalClicks - a.totalClicks)
+        const topByClicks = withClicks.slice(0, 4).map((w) => w.post)
+        setPersonalizedPosts(topByClicks)
+      } catch (err) {
+        console.warn('Personalization refresh failed', err)
+      }
+    }
+
+    const onStorage = (e) => {
+      if (!e.key) return
+      if (e.key === 'postEngagements' || e.key === 'viewedCategories') {
+        refreshPersonalization()
+      }
+    }
+
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('focus', refreshPersonalization)
+
+    // Also refresh once immediately if posts are present
+    if (posts && posts.length > 0) refreshPersonalization()
+
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('focus', refreshPersonalization)
+    }
+  }, [posts, currentUser])
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
@@ -316,7 +451,7 @@ const Home = () => {
                   <div className="flex flex-col sm:flex-row">
                     <div className="sm:w-1/3">
                       <img 
-                        src={post.image || "/api/placeholder/300/200"} 
+                        src={resolveImageUrl(post)} 
                         alt={post.title}
                         className="w-full h-48 sm:h-full object-cover"
                       />
@@ -420,11 +555,57 @@ const Home = () => {
             
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
               <div className="lg:col-span-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                  {posts.slice(0, 4).map((post, index) => (
-                    <PersonalizedCard key={post._id} post={post} badge={index === 0 ? "Trending" : index === 1 ? "Popular" : null} />
-                  ))}
-                </div>
+                {/* Featured top-clicked post */}
+                {(() => {
+                  const source = (personalizedPosts && personalizedPosts.length > 0) ? personalizedPosts : computePersonalizedList(posts, [], {}, { excludeRecentDays: 3 })
+                  const filtered = source.filter(p => !(currentUser && currentUser._id && String(p.userId) === String(currentUser._id)))
+                  const top4 = filtered.slice(0, 4)
+                  const featured = top4[0]
+                  const others = top4.slice(1)
+
+                  return (
+                    <>
+                      {featured ? (
+                        <div key={featured._id} className="mb-4 bg-white rounded-xl shadow-md overflow-hidden">
+                          <div className="grid grid-cols-1 md:grid-cols-2">
+                            <div className="md:col-span-1">
+                              <img src={resolveImageUrl(featured)} alt={featured.title} className="w-full h-64 md:h-full object-cover" />
+                            </div>
+                            <div className="p-6 md:col-span-1 flex flex-col">
+                              <div className="flex items-center justify-between mb-3">
+                                <div className="text-sm text-gray-500">{new Date(featured.updatedAt).toLocaleDateString()}</div>
+                                <div className="text-xs font-semibold text-white bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1 rounded">📈 TOP PICK</div>
+                              </div>
+                              <h3 className="text-2xl font-bold text-black mb-3">{featured.title}</h3>
+                              <p className="text-gray-700 mb-4 line-clamp-4">{featured.content?.substring(0, 220)}...</p>
+                              <div className="mt-auto">
+                                <Button size="md" onClick={() => {
+                                  try {
+                                    const key = 'postEngagements'
+                                    const raw = localStorage.getItem(key)
+                                    const eng = raw ? JSON.parse(raw) : {}
+                                    eng[featured._id] = eng[featured._id] || { views: 0, timeSpent: 0, clicks: 0, lastViewed: null }
+                                    eng[featured._id].clicks = (eng[featured._id].clicks || 0) + 1
+                                    localStorage.setItem(key, JSON.stringify(eng))
+                                  } catch (err) {}
+                                  try { fetch(`/api/post/click/${featured._id}`, { method: 'PUT', credentials: 'include' }).catch(() => {}) } catch(e) {}
+                                  window.location.href = `/post/${featured.slug}`
+                                }}>Read Full Story</Button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {/* Other top posts */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                        {others.map((post, idx) => (
+                          <PersonalizedCard key={post._id} post={post} badge={idx === 0 ? 'Popular' : null} />
+                        ))}
+                      </div>
+                    </>
+                  )
+                })()}
               </div>
               
               {/* Sidebar */}
@@ -442,6 +623,31 @@ const Home = () => {
                         <span className="text-xs text-orange-600 font-medium">#{index + 1}</span>
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                {/* Trending Articles (from backend) */}
+                <div className="bg-white rounded-xl p-4 sm:p-6 border">
+                  <h3 className="font-bold text-black mb-4 flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-red-500" />
+                    Trending Articles
+                  </h3>
+                  <div className="space-y-3">
+                    {trendingPosts && trendingPosts.length > 0 ? (
+                      trendingPosts.map((t) => (
+                        <Link key={t._id} to={`/post/${t.slug}`} className="block">
+                          <div className="flex items-center gap-3 py-2 border-b last:border-0">
+                            <img src={resolveImageUrl(t)} alt={t.title} className="w-16 h-12 object-cover rounded" />
+                            <div className="flex-1">
+                              <div className="text-sm font-medium text-gray-800 line-clamp-2">{t.title}</div>
+                              <div className="text-xs text-gray-500">{new Date(t.updatedAt).toLocaleDateString()}</div>
+                            </div>
+                          </div>
+                        </Link>
+                      ))
+                    ) : (
+                      <div className="text-sm text-gray-500">No trending articles right now.</div>
+                    )}
                   </div>
                 </div>
 
@@ -583,6 +789,7 @@ const Home = () => {
 
 // Quick News Card Component
 const QuickNewsCard = ({ post, isPopular }) => {
+  const navigate = useNavigate()
   const [expanded, setExpanded] = useState(false)
   const [reactions, setReactions] = useState({
     likes: Math.floor(Math.random() * 50) + 10,
@@ -617,11 +824,11 @@ const QuickNewsCard = ({ post, isPopular }) => {
       )}
       
       <div className="relative">
-        <img 
-          src={post.image || "/api/placeholder/300/200"} 
-          alt={post.title}
-          className="w-full h-32 sm:h-40 object-cover group-hover:scale-105 transition-transform duration-200"
-        />
+                      <img 
+                        src={resolveImageUrl(post)} 
+                        alt={post.title}
+                        className="w-full h-32 sm:h-40 object-cover group-hover:scale-105 transition-transform duration-200"
+                      />
         <div className="absolute top-2 right-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
           {new Date(post.updatedAt).toLocaleDateString()}
         </div>
@@ -660,11 +867,32 @@ const QuickNewsCard = ({ post, isPopular }) => {
           </div>
         </div>
 
-        <Link to={`/post/${post.slug}`}>
-          <Button size="sm" className="w-full text-xs">
-            Read More
-          </Button>
-        </Link>
+        <Button
+          size="sm"
+          className="w-full text-xs"
+          onClick={() => {
+            try {
+              const key = 'postEngagements'
+              const raw = localStorage.getItem(key)
+              const eng = raw ? JSON.parse(raw) : {}
+              eng[post._id] = eng[post._id] || { views: 0, timeSpent: 0, clicks: 0, lastViewed: null }
+              eng[post._id].clicks = (eng[post._id].clicks || 0) + 1
+              localStorage.setItem(key, JSON.stringify(eng))
+            } catch (err) {
+              // ignore
+            }
+            // Increment server-side click counter (fire-and-forget)
+            try {
+              fetch(`/api/post/click/${post._id}`, { method: 'PUT', credentials: 'include' }).catch(() => {})
+            } catch (e) {
+              // ignore
+            }
+
+            navigate(`/post/${post.slug}`)
+          }}
+        >
+          Read More
+        </Button>
       </div>
     </div>
   )
@@ -672,6 +900,8 @@ const QuickNewsCard = ({ post, isPopular }) => {
 
 // Personalized Card Component
 const PersonalizedCard = ({ post, badge }) => {
+  const navigate = useNavigate()
+
   return (
     <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden">
       {badge && (
@@ -684,7 +914,7 @@ const PersonalizedCard = ({ post, badge }) => {
       
       <div className="relative">
         <img 
-          src={post.image || "/api/placeholder/400/250"} 
+          src={resolveImageUrl(post)} 
           alt={post.title}
           className="w-full h-40 sm:h-48 object-cover"
         />
@@ -704,11 +934,30 @@ const PersonalizedCard = ({ post, badge }) => {
           <span>{Math.floor(Math.random() * 10) + 2} min read</span>
         </div>
 
-        <Link to={`/post/${post.slug}`}>
-          <Button size="sm" className="w-full">
-            Read Full Story
-          </Button>
-        </Link>
+        <Button
+          size="sm"
+          className="w-full"
+          onClick={() => {
+            try {
+              const key = 'postEngagements'
+              const raw = localStorage.getItem(key)
+              const eng = raw ? JSON.parse(raw) : {}
+              eng[post._id] = eng[post._id] || { views: 0, timeSpent: 0, clicks: 0, lastViewed: null }
+              eng[post._id].clicks = (eng[post._id].clicks || 0) + 1
+              localStorage.setItem(key, JSON.stringify(eng))
+            } catch (err) {
+              // ignore
+            }
+            try {
+              fetch(`/api/post/click/${post._id}`, { method: 'PUT', credentials: 'include' }).catch(() => {})
+            } catch (e) {
+              // ignore
+            }
+            navigate(`/post/${post.slug}`)
+          }}
+        >
+          Read Full Story
+        </Button>
       </div>
     </div>
   )

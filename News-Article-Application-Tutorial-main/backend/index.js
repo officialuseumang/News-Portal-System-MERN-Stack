@@ -36,10 +36,21 @@ connectDB()
 
 const app = express()
 
-// CORS configuration
+// CORS configuration: allow configuring allowed origins via CORS_ORIGIN env (comma separated)
+const defaultOrigins = ['http://localhost:5173', 'http://localhost:5174']
+let allowedOrigins = defaultOrigins
+if (process.env.CORS_ORIGIN) {
+  const raw = process.env.CORS_ORIGIN.trim()
+  if (raw === '*') {
+    allowedOrigins = true // allow any origin
+  } else {
+    allowedOrigins = raw.split(',').map(s => s.trim()).filter(Boolean)
+  }
+}
+
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://localhost:5174'],
-  credentials: true
+  origin: allowedOrigins,
+  credentials: true,
 }))
 
 // for allowing json object in req body

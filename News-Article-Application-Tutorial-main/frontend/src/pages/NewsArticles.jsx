@@ -60,15 +60,22 @@ const NewsArticles = () => {
 
   // Subscribe to post events for real-time updates
   useEffect(() => {
-    const handlePostDeleted = (deletedPostId) => {
-      setPosts(prevPosts => postEventManager.removePostFromArray(prevPosts, deletedPostId))
+    const handleEvent = (event) => {
+      if (!event) return
+      if (event.type === 'POST_DELETED') {
+        setPosts(prevPosts => postEventManager.removePostFromArray(prevPosts, event.postId))
+      }
+      if (event.type === 'POST_CREATED') {
+        setPosts(prev => postEventManager.addPostToArray(prev, event.post).slice(0, 9999))
+      }
+      if (event.type === 'POST_UPDATED') {
+        setPosts(prevPosts => postEventManager.updatePostInArray(prevPosts, event.post))
+      }
     }
 
-    postEventManager.subscribe('postDeleted', handlePostDeleted)
+    const unsubscribe = postEventManager.subscribe(handleEvent)
 
-    return () => {
-      postEventManager.unsubscribe('postDeleted', handlePostDeleted)
-    }
+    return unsubscribe
   }, [])
 
   const handleShowMore = async () => {

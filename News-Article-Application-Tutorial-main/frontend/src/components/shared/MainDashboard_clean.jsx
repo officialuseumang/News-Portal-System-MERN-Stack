@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "../ui/table"
 import postEventManager from "../../utils/postEventManager"
+import resolveImageUrl from "../../utils/imageResolver"
 
 const MainDashboard = () => {
   const [users, setUsers] = useState([])
@@ -28,6 +29,17 @@ const MainDashboard = () => {
   const [lastMonthComments, setLastMonthComments] = useState(0)
 
   const { currentUser } = useSelector((state) => state.user)
+
+  const getProfileSrc = (user) => {
+    const defaultImg = "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"
+    if (!user?.profilePicture) return defaultImg
+    try {
+      const src = resolveImageUrl({ image: user.profilePicture })
+      return src.includes('?') ? src : `${src}?v=${user.updatedAt}`
+    } catch (err) {
+      return defaultImg
+    }
+  }
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -198,7 +210,7 @@ const MainDashboard = () => {
                 <TableRow key={user._id} className="border-b border-gray-100">
                   <TableCell className="py-3">
                     <img
-                      src={user.profilePicture ? (user.profilePicture.includes('?') ? user.profilePicture : `${user.profilePicture}?v=${user.updatedAt}`) : "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"}
+                      src={getProfileSrc(user)}
                       alt={user.username}
                       className="w-10 h-10 object-cover bg-gray-200 rounded-full"
                     />
@@ -291,7 +303,7 @@ const MainDashboard = () => {
                   <TableRow key={post._id} className="border-b border-gray-100">
                     <TableCell className="py-3">
                       <img
-                        src={post.image}
+                        src={resolveImageUrl(post)}
                         alt={post.title}
                         className="w-10 h-10 object-cover bg-gray-200 rounded-full"
                       />

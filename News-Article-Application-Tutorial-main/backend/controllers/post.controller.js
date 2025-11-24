@@ -126,8 +126,54 @@ export const getPosts = async (req, res, next) => {
   }
 }
 
+// Trending detection: compute a simple weighted score using likes, shares and recency
+export const getTrending = async (req, res, next) => {
+  try {
+    const limit = parseInt(req.query.limit) || 6
+    const category = req.query.category || null
+
+    // Fetch candidate posts (optionally filter by category)
+    const query = {
+      ...(category && { category }),
+    }
+
+    // We can limit to posts created within the last 90 days to keep candidates fresh
+    const now = new Date()
+    const ninetyDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 90)
+    query.createdAt = { $gte: ninetyDaysAgo }
+
+    const posts = await Post.find(query)
+
+    // compute recency score and weighted score
+    const weights = {
+      likes: 0.5,
+      shares: 0.3,
+      recency: 0.2,
+    }
+
+    const scored = posts.map((p) => {
+      const daysOld = (Date.now() - new Date(p.createdAt).getTime()) / (1000 * 60 * 60 * 24)
+      // recency in [0..1], newer posts closer to 1
+      const recency = Math.exp(-daysOld / 7)
+
+      const score = (weights.likes * (p.numberOfLikes || 0)) + (weights.shares * (p.numberOfShares || 0)) + (weights.recency * recency * 10)
+
+      return { post: p, score }
+    })
+
+    scored.sort((a, b) => b.score - a.score)
+
+    const top = scored.slice(0, limit).map((s) => s.post)
+
+    res.status(200).json({ posts: top })
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const deletepost = async (req, res, next) => {
-  if (!req.user.isAdmin || req.user.id !== req.params.userId) {
+  // Allow deletion if the requester is the original creator OR any admin
+  if (!(req.user.isAdmin || req.user.id === req.params.userId)) {
     return next(
       errorHandler(403, "You are not authorized to delete this post!")
     )
@@ -143,7 +189,8 @@ export const deletepost = async (req, res, next) => {
 }
 
 export const updatepost = async (req, res, next) => {
-  if (!req.user.isAdmin || req.user.id !== req.params.userId) {
+  // Allow update if the requester is the original creator OR any admin
+  if (!(req.user.isAdmin || req.user.id === req.params.userId)) {
     return next(
       errorHandler(403, "You are not authorized to update this post!")
     )
@@ -269,6 +316,39 @@ export const sharePost = async (req, res, next) => {
       shares: post.shares,
       numberOfShares: post.numberOfShares,
     })
+  } catch (error) {
+    next(error)
+  }
+}
+
+// Increment click counter (read-more clicks)
+export const incrementClick = async (req, res, next) => {
+  try {
+    const post = await Post.findById(req.params.postId)
+
+    if (!post) {
+      return next(errorHandler(404, "Post not found!"))
+    }
+
+    // Ensure requester is authenticated (verifyToken middleware will set req.user)
+    const userId = req.user?.id
+    if (!userId) {
+      return next(errorHandler(401, "Unauthorized"))
+    }
+
+    // If user already clicked, return current count without incrementing
+    if (post.clicks && post.clicks.includes(userId)) {
+      return res.status(200).json({ numberOfClicks: post.numberOfClicks, alreadyClicked: true })
+    }
+
+    // Record the user click and increment the counter
+    post.clicks = post.clicks || []
+    post.clicks.push(userId)
+    post.numberOfClicks = (post.numberOfClicks || 0) + 1
+
+    await post.save()
+
+    res.status(200).json({ numberOfClicks: post.numberOfClicks })
   } catch (error) {
     next(error)
   }

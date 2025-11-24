@@ -43,6 +43,7 @@ const GoogleAuth = () => {
       const res = await fetch("/api/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: 'include',
         body: JSON.stringify({
           name: firebaseResponse.user.displayName,
           email: firebaseResponse.user.email,

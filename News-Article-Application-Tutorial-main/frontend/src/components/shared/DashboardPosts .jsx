@@ -22,6 +22,7 @@ import {
   AlertDialogTrigger,
 } from "../ui/alert-dialog"
 import postEventManager from "../../utils/postEventManager"
+import resolveImageUrl from "../../utils/imageResolver"
 
 const DashboardPosts = () => {
   const { currentUser } = useSelector((state) => state.user)
@@ -135,7 +136,7 @@ const DashboardPosts = () => {
                   <TableCell>
                     <Link to={`/post/${post.slug}`}>
                       <img
-                        src={post.image}
+                        src={resolveImageUrl(post)}
                         alt={post.title}
                         className="w-20 h-10 object-cover bg-gray-500"
                       />

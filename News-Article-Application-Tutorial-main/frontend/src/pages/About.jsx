@@ -105,56 +105,41 @@ const About = () => {
             padding: '0 1rem'
           }}
         >
-          {/* Team members */}
-          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <img
-              src="https://cdn-icons-png.flaticon.com/128/3135/3135715.png"
-              alt="Team member"
-              style={{
-                width: '6rem',
-                height: '6rem',
-                borderRadius: '50%',
-                margin: '0 auto 1rem auto'
-              }}
-            />
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#374151', marginBottom: '0.5rem' }}>
-              Umang Ghimire
-            </h3>
-            <p style={{ fontSize: '1rem', color: '#6b7280' }}>CEO</p>
-          </div>
+          {/* Team members - inline (two people) */}
+          <div className="flex flex-col sm:flex-row justify-center items-center gap-12" style={{ maxWidth: '72rem', margin: '0 auto' }}>
+            <div style={{ textAlign: 'center' }}>
+              <img
+                src="https://cdn-icons-png.flaticon.com/128/3135/3135715.png"
+                alt="Umang Ghimire"
+                style={{
+                  width: '6rem',
+                  height: '6rem',
+                  borderRadius: '50%',
+                  margin: '0 auto 1rem auto'
+                }}
+              />
+              <h3 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#374151', marginBottom: '0.5rem' }}>
+                Umang Ghimire
+              </h3>
+              <p style={{ fontSize: '1rem', color: '#6b7280' }}>CEO</p>
+            </div>
 
-          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <img
-              src="https://cdn-icons-png.flaticon.com/128/4140/4140037.png"
-              alt="Team member"
-              style={{
-                width: '6rem',
-                height: '6rem',
-                borderRadius: '50%',
-                margin: '0 auto 1rem auto'
-              }}
-            />
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#374151', marginBottom: '0.5rem' }}>
-              Ronak Subedi
-            </h3>
-            <p style={{ fontSize: '1rem', color: '#6b7280' }}>CTO</p>
-          </div>
-
-          <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-            <img
-              src="https://cdn-icons-png.flaticon.com/128/6997/6997662.png"
-              alt="Team member"
-              style={{
-                width: '6rem',
-                height: '6rem',
-                borderRadius: '50%',
-                margin: '0 auto 1rem auto'
-              }}
-            />
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#374151', marginBottom: '0.5rem' }}>
-              Rabi Dahal
-            </h3>
-            <p style={{ fontSize: '1rem', color: '#6b7280' }}>Lead Designer</p>
+            <div style={{ textAlign: 'center' }}>
+              <img
+                src="https://cdn-icons-png.flaticon.com/128/6997/6997662.png"
+                alt="Dikshya Thapa Magar"
+                style={{
+                  width: '6rem',
+                  height: '6rem',
+                  borderRadius: '50%',
+                  margin: '0 auto 1rem auto'
+                }}
+              />
+              <h3 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#374151', marginBottom: '0.5rem' }}>
+                Dikshya Thapa Magar
+              </h3>
+              <p style={{ fontSize: '1rem', color: '#6b7280' }}>Editor</p>
+            </div>
           </div>
         </div>
       </div>

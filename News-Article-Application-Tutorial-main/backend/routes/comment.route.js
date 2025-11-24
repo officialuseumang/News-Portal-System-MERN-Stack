@@ -8,10 +8,12 @@ import {
   getPostComments,
   likeComment,
 } from "../controllers/comment.controller.js"
+import { postComment } from "../controllers/commentController.js"
 
 const router = express.Router()
 
 router.post("/create", verifyToken, createComment)
+router.post("/", verifyToken, postComment)
 router.get("/getPostComments/:postId", getPostComments)
 router.put("/likeComment/:commentId", verifyToken, likeComment)
 router.put("/editComment/:commentId", verifyToken, editComment)

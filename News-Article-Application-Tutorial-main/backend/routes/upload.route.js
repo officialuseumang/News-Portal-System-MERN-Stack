@@ -15,13 +15,17 @@ router.post('/upload-post-image', verifyToken, upload.single('image'), (req, res
       });
     }
 
-    // Return the file path that will be saved in database
-    const imageUrl = `/uploads/posts/${req.file.filename}`;
-    
+    // Return the file path that will be saved in database (relative)
+    const imageUrlRelative = `/uploads/posts/${req.file.filename}`;
+
+    // Also provide an absolute URL so clients can render images without extra config
+    const imageUrlAbsolute = `${req.protocol}://${req.get('host')}${imageUrlRelative}`;
+
     res.status(200).json({
       success: true,
       message: 'Image uploaded successfully!',
-      imageUrl: imageUrl,
+      imageUrl: imageUrlRelative,
+      imageUrlAbsolute,
       filename: req.file.filename
     });
   } catch (error) {
@@ -39,13 +43,15 @@ router.post('/upload-profile-image', verifyToken, upload.single('image'), (req, 
       });
     }
 
-    // Return the file path that will be saved in database
-    const imageUrl = `/uploads/posts/${req.file.filename}`;
-    
+    // Return the file path that will be saved in database (relative)
+    const imageUrlRelative = `/uploads/posts/${req.file.filename}`;
+    const imageUrlAbsolute = `${req.protocol}://${req.get('host')}${imageUrlRelative}`;
+
     res.status(200).json({
       success: true,
       message: 'Profile image uploaded successfully!',
-      imageUrl: imageUrl,
+      imageUrl: imageUrlRelative,
+      imageUrlAbsolute,
       filename: req.file.filename
     });
   } catch (error) {

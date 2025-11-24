@@ -4,8 +4,10 @@ import PostCard from "@/components/shared/PostCard"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import React, { useEffect, useState } from "react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useParams, useNavigate } from "react-router-dom"
 import postEventManager from "../utils/postEventManager"
+import resolveImageUrl from "../utils/imageResolver"
+import { useRef } from "react"
 
 const PostDetails = () => {
   const { postSlug } = useParams()
@@ -14,6 +16,8 @@ const PostDetails = () => {
   const [error, setError] = useState(false)
   const [post, setPost] = useState(null)
   const [recentArticles, setRecentArticles] = useState(null)
+  const viewStartRef = useRef(null)
+  const navigate = useNavigate()
 
   console.log(recentArticles)
 
@@ -29,16 +33,62 @@ const PostDetails = () => {
         const data = await res.json()
 
         if (!res.ok) {
-          setError(true)
+            setPost(data.posts[0])
+            // Track viewed category for personalization (keep recent unique list)
+            try {
+              const cat = data.posts[0]?.category
+              if (cat) {
+                const key = 'viewedCategories'
+                const raw = localStorage.getItem(key)
+                let arr = raw ? JSON.parse(raw) : []
+                // put current category first and remove duplicates, keep recent 10
+                arr = [cat, ...arr.filter((c) => c !== cat)].slice(0, 10)
+                localStorage.setItem(key, JSON.stringify(arr))
+              }
+            } catch (err) {
+              console.warn('Could not track viewed category', err)
+            }
+
+            // Track basic engagement: increment view count and record start time
+            try {
+              const key = 'postEngagements'
+              const rawE = localStorage.getItem(key)
+              const eng = rawE ? JSON.parse(rawE) : {}
+              const pid = data.posts[0]?._id
+              if (pid) {
+                eng[pid] = eng[pid] || { views: 0, timeSpent: 0, lastViewed: null }
+                eng[pid].views = (eng[pid].views || 0) + 1
+                eng[pid].lastViewed = new Date().toISOString()
+                localStorage.setItem(key, JSON.stringify(eng))
+                // start timer
+                viewStartRef.current = Date.now()
+              }
+            } catch (err) {
+              console.warn('Could not record engagement', err)
+            }
           setLoading(false)
 
           return
         }
 
         if (res.ok) {
-          setPost(data.posts[0])
+            setPost(data.posts[0])
+            // Track viewed category for personalization (keep recent unique list)
+            try {
+              const cat = data.posts[0]?.category
+              if (cat) {
+                const key = 'viewedCategories'
+                const raw = localStorage.getItem(key)
+                let arr = raw ? JSON.parse(raw) : []
+                // put current category first and remove duplicates, keep recent 10
+                arr = [cat, ...arr.filter((c) => c !== cat)].slice(0, 10)
+                localStorage.setItem(key, JSON.stringify(arr))
+              }
+            } catch (err) {
+              console.warn('Could not track viewed category', err)
+            }
           setLoading(false)
-          setError(true)
+          setError(false)
         }
       } catch (error) {
         setError(true)
@@ -64,6 +114,24 @@ const PostDetails = () => {
       fetchRecentPosts()
     } catch (error) {
       console.log(error.message)
+    }
+
+    // on unmount, store timeSpent for current post if timer started
+    return () => {
+      try {
+        const start = viewStartRef.current
+        if (start && post && post._id) {
+          const elapsed = Math.round((Date.now() - start) / 1000) // seconds
+          const key = 'postEngagements'
+          const raw = localStorage.getItem(key)
+          const eng = raw ? JSON.parse(raw) : {}
+          eng[post._id] = eng[post._id] || { views: 0, timeSpent: 0, lastViewed: null }
+          eng[post._id].timeSpent = (eng[post._id].timeSpent || 0) + elapsed
+          localStorage.setItem(key, JSON.stringify(eng))
+        }
+      } catch (err) {
+        // ignore
+      }
     }
   }, [])
 
@@ -125,6 +193,25 @@ const PostDetails = () => {
 
   return (
     <main className="p-3 sm:p-4 lg:p-6 flex flex-col max-w-6xl mx-auto min-h-screen">
+      <div className="self-start">
+        <Button
+          variant="outline"
+          className="mb-4"
+          onClick={() => {
+            try {
+              if (window.history && window.history.length > 1) {
+                navigate(-1)
+              } else {
+                navigate('/')
+              }
+            } catch (err) {
+              navigate('/')
+            }
+          }}
+        >
+          ← Back
+        </Button>
+      </div>
       <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl mt-6 sm:mt-10 p-3 text-center font-bold max-w-4xl mx-auto text-slate-700 underline leading-tight">
         {post && post.title}
       </h1>
@@ -139,11 +226,7 @@ const PostDetails = () => {
       </Link>
 
             <img
-        src={
-          post && post.imageUrl 
-            ? `http://localhost:5000${post.imageUrl}` 
-            : post && post.image || "https://images.pexels.com/photos/723072/pexels-photo-723072.jpeg?auto=compress&cs=tinysrgb&w=600"
-        }
+              src={resolveImageUrl(post)}
         alt={post && post.title}
         className="mt-6 sm:mt-10 p-2 sm:p-3 max-h-[300px] sm:max-h-[400px] md:max-h-[500px] w-full object-cover rounded-lg"
         onError={(e) => {

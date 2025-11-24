@@ -114,7 +114,12 @@ const Search = () => {
 
     urlParams.set("searchTerm", sidebarData.searchTerm)
     urlParams.set("sort", sidebarData.sort)
-    urlParams.set("category", sidebarData.category)
+    // If category is 'all' (the sentinel for no-filter) or empty, omit it from the query
+    if (sidebarData.category && sidebarData.category !== "all") {
+      urlParams.set("category", sidebarData.category)
+    } else {
+      urlParams.delete("category")
+    }
 
     const searchQuery = urlParams.toString()
 
@@ -211,7 +216,7 @@ const Search = () => {
               <SelectContent>
                 <SelectGroup>
                   <SelectLabel>Category:</SelectLabel>
-                  <SelectItem value="">All Categories</SelectItem>
+                  <SelectItem value="all">All Categories</SelectItem>
                   {NEWS_CATEGORIES.map((category) => (
                     <SelectItem key={category.value} value={category.value}>
                       {category.emoji} {category.displayName}

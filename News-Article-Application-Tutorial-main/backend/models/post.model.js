@@ -45,6 +45,10 @@ const postSchema = new mongoose.Schema(
       type: Array,
       default: [],
     },
+    clicks: {
+      type: Array,
+      default: [],
+    },
     numberOfLikes: {
       type: Number,
       default: 0,
@@ -54,6 +58,10 @@ const postSchema = new mongoose.Schema(
       default: 0,
     },
     numberOfShares: {
+      type: Number,
+      default: 0,
+    },
+    numberOfClicks: {
       type: Number,
       default: 0,
     },

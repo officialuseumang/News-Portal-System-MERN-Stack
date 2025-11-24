@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "../ui/table"
 import postEventManager from "../../utils/postEventManager"
+import resolveImageUrl from "../../utils/imageResolver"
 
 const MainDashboard = () => {
   const [users, setUsers] = useState([])
@@ -291,7 +292,7 @@ const MainDashboard = () => {
                   <TableRow key={post._id} className="border-b border-gray-100">
                     <TableCell className="py-3">
                       <img
-                        src={post.image}
+                        src={resolveImageUrl(post)}
                         alt={post.title}
                         className="w-10 h-10 object-cover bg-gray-200 rounded-full"
                       />

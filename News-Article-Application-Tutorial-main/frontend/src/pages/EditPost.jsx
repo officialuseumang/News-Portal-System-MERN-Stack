@@ -125,6 +125,7 @@ const EditPost = () => {
         {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
+          credentials: 'include',
           body: JSON.stringify(postData),
         }
       )

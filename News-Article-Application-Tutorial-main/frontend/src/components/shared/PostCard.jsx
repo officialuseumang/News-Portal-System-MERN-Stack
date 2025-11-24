@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { ThumbsUp, ThumbsDown, Share2, MessageCircle } from "lucide-react"
 import { useSelector } from "react-redux"
 import reactionManager from "../../utils/reactionManager"
+import resolveImageUrl from "../../utils/imageResolver"
 import { getCategoryDisplayName, getCategoryEmoji } from "../../constants/categories"
 
 // Function to strip HTML tags from content
@@ -52,15 +53,48 @@ const PostCard = ({ post }) => {
       navigate('/sign-up')
       return
     }
-    
-    const updated = await reactionManager.updateReaction(post._id, type)
-    setReactions({ ...updated })
+
+    try {
+      const updated = await reactionManager.updateReaction(post._id, type)
+      setReactions({ ...updated })
+      return updated
+    } catch (err) {
+      console.error('Reaction error', err)
+      return null
+    }
+
   }
 
   const handleShare = async () => {
-    // Allow sharing for non-authenticated users
-    await handleReaction('share')
-    navigator.clipboard?.writeText(window.location.origin + `/post/${post.slug}`)
+    try {
+      await handleReaction('share')
+      navigator.clipboard?.writeText(window.location.origin + `/post/${post.slug}`)
+    } catch (err) {
+      console.error('Share failed', err)
+    }
+  }
+
+  const handleOpenPost = (e) => {
+    e.preventDefault()
+    try {
+      const key = 'postEngagements'
+      const raw = localStorage.getItem(key)
+      const eng = raw ? JSON.parse(raw) : {}
+      eng[post._id] = eng[post._id] || { views: 0, timeSpent: 0, clicks: 0, lastViewed: null }
+      eng[post._id].clicks = (eng[post._id].clicks || 0) + 1
+      localStorage.setItem(key, JSON.stringify(eng))
+    } catch (err) {
+      // ignore
+    }
+    // Fire-and-forget server-side increment (do not block navigation).
+    // Include credentials so cookie-based auth is sent.
+    try {
+      fetch(`/api/post/click/${post._id}`, { method: 'PUT', credentials: 'include' }).catch(() => {})
+    } catch (e) {
+      // ignore network errors
+    }
+
+    navigate(`/post/${post.slug}`)
   }
 
   const handleComment = () => {
@@ -76,23 +110,22 @@ const PostCard = ({ post }) => {
   return (
     <div className="bg-white hover:shadow-lg transition-shadow overflow-hidden rounded-lg w-full max-w-sm mx-auto border border-gray-400">
       {/* Link wrapping the image */}
-      <Link
-        to={`/post/${post.slug}`}
-        className="block h-48 sm:h-56 md:h-64 w-full overflow-hidden"
+      <div
+        onClick={handleOpenPost}
+        role="link"
+        tabIndex={0}
+        onKeyPress={(e) => { if (e.key === 'Enter') handleOpenPost(e) }}
+        className="block h-48 sm:h-56 md:h-64 w-full overflow-hidden cursor-pointer"
       >
         <img
-          src={
-            post.imageUrl
-              ? `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${post.imageUrl}`
-              : post.image || "https://images.pexels.com/photos/723072/pexels-photo-723072.jpeg?auto=compress&cs=tinysrgb&w=600"
-          }
+          src={resolveImageUrl(post)}
           alt="post cover"
           className="w-full h-full object-cover transition-transform duration-300 hover:scale-105 bg-gray-200"
           onError={(e) => {
             e.target.src = "https://images.pexels.com/photos/723072/pexels-photo-723072.jpeg?auto=compress&cs=tinysrgb&w=600"
           }}
         />
-      </Link>
+      </div>
 
       {/* Content Section */}
       <div className="p-3 sm:p-4 flex flex-col gap-2">
@@ -165,12 +198,12 @@ const PostCard = ({ post }) => {
         </div>
 
         {/* Read Article Button */}
-        <Link
-          to={`/post/${post.slug}`}
-          className="border border-slate-500 text-slate-700 hover:bg-blue-500 hover:text-white text-center py-2 rounded-md mt-auto text-sm sm:text-base"
+        <button
+          onClick={handleOpenPost}
+          className="w-full border border-slate-500 text-slate-700 hover:bg-blue-500 hover:text-white text-center py-2 rounded-md mt-auto text-sm sm:text-base"
         >
           Read Article
-        </Link>
+        </button>
       </div>
     </div>
   )
